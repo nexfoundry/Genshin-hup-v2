@@ -1,6 +1,5 @@
 package com.example.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -128,7 +127,6 @@ import com.example.ui.components.FloatingBottomNavBar
 import com.example.ui.components.GenshinFeaturePlaceholderDialog
 import com.example.ui.components.RedemptionCodesSheet
 import com.example.ui.components.SearchAndFilterBar
-import com.example.ui.components.SideMenuDrawer
 import com.example.ui.components.TeamsPartyContent
 import com.example.ui.components.TopHeader
 import com.example.ui.components.WeaponCard
@@ -162,8 +160,6 @@ fun GenshinHubScreen(
   var selectedTopCategory by remember { mutableStateOf("CHARACTERS") }
   var selectedCharacterDetail by remember { mutableStateOf<Character?>(null) }
   var showRedemptionSheet by remember { mutableStateOf(false) }
-  var showSideMenu by remember { mutableStateOf(false) }
-  var activePlaceholderFeature by remember { mutableStateOf<String?>(null) }
 
   // Character list and pull-to-refresh state from Room Database ViewModel
   val characters by viewModel.characters.collectAsStateWithLifecycle()
@@ -215,246 +211,6 @@ fun GenshinHubScreen(
       .fillMaxSize()
       .background(BackgroundNavy)
   ) {
-    // Drawer width approximately 78% of the screen (300dp-360dp) matching the screenshot proportions
-    val drawerWidthDp = (maxWidth * 0.78f).coerceIn(300.dp, 360.dp)
-    val drawerWidthPx = with(density) { drawerWidthDp.toPx() }
-
-    // Interactive physics-based drawer sliding and drag tracking
-    val drawerOffset = remember { Animatable(0f) }
-    var isDragging by remember { mutableStateOf(false) }
-    var dragOffsetPx by remember { mutableFloatStateOf(0f) }
-    var animationJob by remember { mutableStateOf<Job?>(null) }
-    var dragStartedFromClosed by remember { mutableStateOf(false) }
-    var dragDirection by remember { mutableIntStateOf(1) }
-
-    fun openDrawer() {
-      if (drawerWidthPx <= 0f) return
-      animationJob?.cancel()
-      isDragging = false
-      showSideMenu = true
-      animationJob = scope.launch {
-        try {
-          val spec: AnimationSpec<Float> = tween(
-            durationMillis = 260,
-            easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
-          )
-          drawerOffset.animateTo(drawerWidthPx, animationSpec = spec)
-        } finally {
-          if (isActive) {
-            drawerOffset.snapTo(drawerWidthPx)
-            showSideMenu = true
-          }
-          isDragging = false
-          dragStartedFromClosed = false
-          dragDirection = 1
-        }
-      }
-    }
-
-    fun closeDrawer(initialVelocity: Float = 0f) {
-      if (drawerWidthPx <= 0f) return
-      animationJob?.cancel()
-      isDragging = false
-      showSideMenu = false
-      animationJob = scope.launch {
-        try {
-          val spec: AnimationSpec<Float> = tween(
-            durationMillis = 220,
-            easing = FastOutSlowInEasing
-          )
-          drawerOffset.animateTo(
-            targetValue = 0f,
-            initialVelocity = initialVelocity,
-            animationSpec = spec
-          )
-        } finally {
-          if (isActive) {
-            drawerOffset.snapTo(0f)
-            showSideMenu = false
-          }
-          isDragging = false
-          dragStartedFromClosed = false
-          dragDirection = 1
-        }
-      }
-    }
-
-    // Direct proportional active offset: tracks finger with 0 latency during drag, or animates smoothly
-    val activeOffset = if (isDragging) dragOffsetPx else drawerOffset.value
-    val drawerProgress = if (drawerWidthPx > 0f) {
-      (activeOffset / drawerWidthPx).coerceIn(0f, 1f)
-    } else {
-      0f
-    }
-
-    fun handleDragStarted(fromClosed: Boolean = false) {
-      animationJob?.cancel()
-      animationJob = null
-      isDragging = true
-      dragStartedFromClosed = fromClosed || drawerOffset.value <= 0.001f
-      dragDirection = 0
-      dragOffsetPx = drawerOffset.value
-    }
-
-    fun handleDragDelta(delta: Float) {
-      if (!isDragging) {
-        animationJob?.cancel()
-        animationJob = null
-        isDragging = true
-        dragStartedFromClosed = drawerOffset.value <= 0.001f
-        dragDirection = 0
-        dragOffsetPx = drawerOffset.value
-      }
-
-      val effectiveDelta = if (dragStartedFromClosed) {
-        if (dragDirection == 0 && delta != 0f) {
-          dragDirection = if (delta < 0f) -1 else 1
-        }
-        if (dragDirection == -1) -delta else delta
-      } else {
-        delta
-      }
-
-      dragOffsetPx = (dragOffsetPx + effectiveDelta).coerceIn(0f, drawerWidthPx)
-    }
-
-    fun handleDragStopped(velocity: Float) {
-      if (drawerWidthPx <= 0f) {
-        isDragging = false
-        dragStartedFromClosed = false
-        dragDirection = 1
-        return
-      }
-
-      val effectiveVelocity = if (dragStartedFromClosed && dragDirection == -1) {
-        -velocity
-      } else {
-        velocity
-      }
-
-      val shouldClose = when {
-        effectiveVelocity < -400f -> true
-        effectiveVelocity > 400f -> false
-        dragOffsetPx < drawerWidthPx * 0.50f -> true
-        else -> false
-      }
-
-      animationJob?.cancel()
-      animationJob = scope.launch {
-        try {
-          drawerOffset.snapTo(dragOffsetPx)
-          isDragging = false
-
-          if (shouldClose) {
-            showSideMenu = false
-            val spec: AnimationSpec<Float> = tween(
-              durationMillis = 220,
-              easing = FastOutSlowInEasing
-            )
-            drawerOffset.animateTo(
-              targetValue = 0f,
-              initialVelocity = effectiveVelocity.coerceIn(-2000f, 2000f),
-              animationSpec = spec
-            )
-          } else {
-            showSideMenu = true
-            val spec: AnimationSpec<Float> = spring(
-              dampingRatio = Spring.DampingRatioNoBouncy,
-              stiffness = Spring.StiffnessMediumLow
-            )
-            drawerOffset.animateTo(
-              targetValue = drawerWidthPx,
-              initialVelocity = effectiveVelocity.coerceIn(-2000f, 2000f),
-              animationSpec = spec
-            )
-          }
-        } finally {
-          if (isActive) {
-            val finalTarget = if (shouldClose) 0f else drawerWidthPx
-            drawerOffset.snapTo(finalTarget)
-            showSideMenu = !shouldClose
-          }
-          isDragging = false
-          dragStartedFromClosed = false
-          dragDirection = 1
-        }
-      }
-    }
-
-    // Smooth system back button support: dismisses side menu when open or mid-gesture
-    BackHandler(enabled = showSideMenu || drawerOffset.value > 0.001f || isDragging) {
-      closeDrawer()
-    }
-
-    val currentDestination = when {
-      showFavoritesOnly && selectedIndex == 0 -> "Favorites"
-      selectedIndex == 0 -> "Home"
-      selectedIndex == 1 -> "Weapons"
-      selectedIndex == 2 -> "Artifacts"
-      selectedIndex == 3 -> "Teams"
-      selectedIndex == 4 -> "Tier List"
-      else -> "Home"
-    }
-
-    // 0. Left-side Side Menu Drawer (interactive gesture-driven translation)
-    if (drawerProgress > 0.0001f || showSideMenu || isDragging) {
-      SideMenuDrawer(
-        selectedDestination = currentDestination,
-        progress = drawerProgress,
-        visible = showSideMenu,
-        onDismiss = { closeDrawer() },
-        onMenuItemClick = { title ->
-          closeDrawer()
-          when (title) {
-            "Home" -> {
-              selectedIndex = 0
-              showFavoritesOnly = false
-            }
-            "Characters" -> {
-              selectedIndex = 0
-              showFavoritesOnly = false
-            }
-            "Weapons" -> {
-              selectedIndex = 1
-            }
-            "Artifacts" -> {
-              selectedIndex = 2
-            }
-            "Teams" -> {
-              selectedIndex = 3
-            }
-            "Tier List" -> {
-              selectedIndex = 4
-            }
-            "Favorites" -> {
-              selectedIndex = 0
-              showFavoritesOnly = true
-            }
-            "Redeem Codes" -> {
-              showRedemptionSheet = true
-            }
-            else -> {
-              activePlaceholderFeature = title
-            }
-          }
-        },
-        onSupportClick = { platform ->
-          snackbarHostState.show(scope, "Thank you for supporting Genshin HUB on $platform! ☕")
-        },
-        onDragStarted = {
-          handleDragStarted()
-        },
-        onDragDelta = { delta ->
-          handleDragDelta(delta)
-        },
-        onDragStopped = { velocity ->
-          handleDragStopped(velocity)
-        },
-        drawerWidthDp = drawerWidthDp,
-        modifier = Modifier.align(Alignment.CenterStart)
-      )
-    }
-
     // Main shell depth scaling & dimming when detail screen is active for a premium layered feel
     val isDetailOpen = selectedCharacterDetail != null
     val shellScale by animateFloatAsState(
@@ -479,25 +235,10 @@ fun GenshinHubScreen(
       modifier = Modifier
         .fillMaxSize()
         .graphicsLayer {
-          translationX = drawerProgress * drawerWidthPx
-          shadowElevation = if (drawerProgress > 0.001f) with(density) { 24.dp.toPx() } else 0f
           scaleX = shellScale
           scaleY = shellScale
           alpha = shellAlpha
         }
-        .draggable(
-          state = rememberDraggableState { delta ->
-            handleDragDelta(delta)
-          },
-          onDragStarted = {
-            handleDragStarted(fromClosed = true)
-          },
-          onDragStopped = { velocity ->
-            handleDragStopped(velocity)
-          },
-          orientation = Orientation.Horizontal,
-          enabled = (!showSideMenu || isDragging) && selectedCharacterDetail == null
-        )
         .background(BackgroundNavy)
     ) {
       Scaffold(
@@ -560,9 +301,6 @@ fun GenshinHubScreen(
       ) {
         // Top Header with scroll-based shrink and fade animation
         TopHeader(
-          onMenuClick = {
-            openDrawer()
-          },
           onSearchClick = {
             snackbarHostState.show(scope, "Notifications: Version 5.6 Lunar New Banners are live!")
           },
@@ -712,40 +450,6 @@ fun GenshinHubScreen(
         }
       }
     }
-
-      // Subtle dark overlay/dimming effect over the page when drawer is sliding or open
-      if (drawerProgress > 0.001f) {
-        Box(
-          modifier = Modifier
-            .fillMaxSize()
-            .graphicsLayer {
-              alpha = drawerProgress * 0.45f
-            }
-            .background(Color.Black)
-            .clickable(
-              interactionSource = remember { MutableInteractionSource() },
-              indication = null,
-              onClick = {
-                if (!isDragging) {
-                  closeDrawer()
-                }
-              }
-            )
-            .draggable(
-              orientation = Orientation.Horizontal,
-              state = rememberDraggableState { delta ->
-                handleDragDelta(delta)
-              },
-              onDragStarted = {
-                handleDragStarted()
-              },
-              onDragStopped = { velocity ->
-                handleDragStopped(velocity)
-              }
-            )
-            .testTag("side_menu_scrim")
-        )
-      }
     }
 
     // Retain the active character during dismiss exit animation so it transitions smoothly without popping
@@ -824,13 +528,7 @@ fun GenshinHubScreen(
       )
     }
 
-    // 5. Themed placeholder dialog for auxiliary menu destinations
-    activePlaceholderFeature?.let { feature ->
-      GenshinFeaturePlaceholderDialog(
-        featureName = feature,
-        onDismiss = { activePlaceholderFeature = null }
-      )
-    }
+
   }
 }
 
