@@ -369,26 +369,8 @@ fun TopHeader(
       horizontalArrangement = Arrangement.SpaceBetween,
       verticalAlignment = Alignment.CenterVertically
     ) {
-      // Left: Circular Hamburger Button + Logo Branding
+      // Left: Logo Branding (hamburger menu button removed)
       Row(verticalAlignment = Alignment.CenterVertically) {
-        // Circular Hamburger Button with 48.dp touch target & responsive spring press
-        HeaderCircleButton(
-          onClick = onMenuClick,
-          buttonInnerSize = buttonInnerSize,
-          testTag = "btn_menu"
-        ) {
-          Column(
-            verticalArrangement = Arrangement.spacedBy(3.2.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-          ) {
-            Box(modifier = Modifier.width(16.dp).height(1.8.dp).background(Color.White, RoundedCornerShape(1.dp)))
-            Box(modifier = Modifier.width(16.dp).height(1.8.dp).background(Color.White, RoundedCornerShape(1.dp)))
-            Box(modifier = Modifier.width(16.dp).height(1.8.dp).background(Color.White, RoundedCornerShape(1.dp)))
-          }
-        }
-
-        Spacer(modifier = Modifier.width(10.dp))
-
         // Genshin HUB Branding Logo Asset (v2)
         Image(
           painter = painterResource(id = R.drawable.genshin_hub_logo_v2),

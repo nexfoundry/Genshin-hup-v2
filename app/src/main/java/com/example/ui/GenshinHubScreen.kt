@@ -105,6 +105,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitPointerEvent
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -589,46 +594,22 @@ fun GenshinHubScreen(
             .weight(1f)
             .fillMaxWidth()
         ) {
-          // Ultra-smooth, responsive directional page transitions with zero lag
-          AnimatedContent(
-            targetState = selectedIndex,
-            transitionSpec = {
-              val isMovingForward = targetState > initialState
-              val slideFraction = 0.12f // 12% subtle, swift displacement
-              if (isMovingForward) {
-                (slideInHorizontally(
-                  animationSpec = tween(210, easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)),
-                  initialOffsetX = { fullWidth -> (fullWidth * slideFraction).toInt() }
-                ) + fadeIn(
-                  animationSpec = tween(170, easing = LinearOutSlowInEasing)
-                )).togetherWith(
-                  slideOutHorizontally(
-                    animationSpec = tween(160, easing = FastOutSlowInEasing),
-                    targetOffsetX = { fullWidth -> (-fullWidth * slideFraction).toInt() }
-                  ) + fadeOut(
-                    animationSpec = tween(130, easing = FastOutSlowInEasing)
-                  )
-                )
-              } else {
-                (slideInHorizontally(
-                  animationSpec = tween(210, easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)),
-                  initialOffsetX = { fullWidth -> (-fullWidth * slideFraction).toInt() }
-                ) + fadeIn(
-                  animationSpec = tween(170, easing = LinearOutSlowInEasing)
-                )).togetherWith(
-                  slideOutHorizontally(
-                    animationSpec = tween(160, easing = FastOutSlowInEasing),
-                    targetOffsetX = { fullWidth -> (fullWidth * slideFraction).toInt() }
-                  ) + fadeOut(
-                    animationSpec = tween(130, easing = FastOutSlowInEasing)
-                  )
-                )
-              }.using(SizeTransform(clip = false))
-            },
-            modifier = Modifier.fillMaxSize(),
-            label = "tab_screen_transition"
-          ) { targetIndex ->
-            when (targetIndex) {
+          // Keep-alive tab host: every tab stays composed once the app starts, so
+          // switching tabs is instant (no heavy recomposition, transition layout
+          // pass, or data reload on tap). Only the active page is visible and
+          // interactive.
+          Box(modifier = Modifier.fillMaxSize()) {
+            (0..4).forEach { tabIndex ->
+              val isActive = selectedIndex == tabIndex
+              Box(
+                modifier = Modifier
+                  .fillMaxSize()
+                  .zIndex(if (isActive) 1f else 0f)
+                  .alpha(if (isActive) 1f else 0f)
+                  .then(if (!isActive) Modifier.clearAndSetSemantics {} else Modifier)
+              ) {
+                when (tabIndex) {
+
               0 -> {
                 CharactersContent(
                   searchQuery = searchQuery,
@@ -713,6 +694,20 @@ fun GenshinHubScreen(
                   subtitle = "Explore top character rankings, abyss evaluations, and meta ratings",
                   badge = "Meta Tier List"
                 )
+              }
+                }
+                if (!isActive) {
+                  // Swallow touches so the hidden page stays non-interactive
+                  Box(
+                    modifier = Modifier
+                      .fillMaxSize()
+                      .pointerInput(Unit) {
+                        awaitEachGesture {
+                          awaitPointerEvent().changes.forEach { it.consume() }
+                        }
+                      }
+                  )
+                }
               }
             }
           }
