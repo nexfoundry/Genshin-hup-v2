@@ -1,0 +1,21 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Crossed Swords matching Weapons icon in reference screenshot -->
+    <!-- Sword 1: Top-Left to Bottom-Right -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M19.8,2.7 C19.2,2.1 18.2,2.3 17.3,3.2 L9.5,11 L13,14.5 L20.8,6.7 C21.7,5.8 21.9,4.8 21.3,4.2 L19.8,2.7 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M8.8,11.7 L6.2,14.3 L4.7,12.8 L3.5,14 L5.8,16.3 L2.5,19.6 C2.1,20 2.1,20.6 2.5,21 C2.9,21.4 3.5,21.4 3.9,21 L7.2,17.7 L9.5,20 L10.7,18.8 L9.2,17.3 L11.8,14.7 L8.8,11.7 Z" />
+    <!-- Sword 2: Top-Right to Bottom-Left -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M4.2,2.7 C4.8,2.1 5.8,2.3 6.7,3.2 L14.5,11 L11,14.5 L3.2,6.7 C2.3,5.8 2.1,4.8 2.7,4.2 L4.2,2.7 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M15.2,11.7 L17.8,14.3 L19.3,12.8 L20.5,14 L18.2,16.3 L21.5,19.6 C21.9,20 21.9,20.6 21.5,21 C21.1,21.4 20.5,21.4 20.1,21 L16.8,17.7 L14.5,20 L13.3,18.8 L14.8,17.3 L12.2,14.7 L15.2,11.7 Z" />
+</vector>

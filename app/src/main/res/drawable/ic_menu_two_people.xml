@@ -1,0 +1,23 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Two-person silhouette matching Characters icon in reference screenshot -->
+    <!-- Front person head (cx=9, cy=8, r=3.5) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M9,4.5 C10.9,4.5 12.5,6.1 12.5,8 C12.5,9.9 10.9,11.5 9,11.5 C7.1,11.5 5.5,9.9 5.5,8 C5.5,6.1 7.1,4.5 9,4.5 Z" />
+    <!-- Front person body -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M9,13 C6.2,13 2,14.4 2,17.2 L2,20 L16,20 L16,17.2 C16,14.4 11.8,13 9,13 Z" />
+    <!-- Back person head (cx=16.5, cy=8.5, r=3) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M16.5,5.5 C18.2,5.5 19.5,6.8 19.5,8.5 C19.5,10.2 18.2,11.5 16.5,11.5 C15.6,11.5 14.8,11.1 14.2,10.5 C14.7,9.7 15,8.9 15,8 C15,7.1 14.7,6.3 14.2,5.5 C14.8,4.9 15.6,4.5 16.5,4.5 Z" />
+    <!-- Back person shoulder/body (peeking behind front person) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M16.5,13.2 C17.3,13.2 18.3,13.4 19.2,13.8 C20.9,14.6 22,16 22,17.5 L22,20 L17.5,20 L17.5,17.2 C17.5,15.6 16.5,14.3 15.2,13.5 C15.6,13.3 16.1,13.2 16.5,13.2 Z" />
+</vector>

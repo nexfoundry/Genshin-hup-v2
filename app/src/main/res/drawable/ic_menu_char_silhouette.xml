@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Anime Girl Head Silhouette with side buns/ribbons & hair bangs -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,3 C8,3 5.5,5.5 5.5,9 C5.5,10.2 4.2,10.8 3.5,12 C2.8,13.2 3.2,14.8 4.2,15.5 C4.8,16 5.5,15.8 6.2,15.2 C6.8,17.5 8.8,19.2 11.2,19.8 L10.8,21.5 L13.2,21.5 L12.8,19.8 C15.2,19.2 17.2,17.5 17.8,15.2 C18.5,15.8 19.2,16 19.8,15.5 C20.8,14.8 21.2,13.2 20.5,12 C19.8,10.8 18.5,10.2 18.5,9 C18.5,5.5 16,3 12,3 Z M8.5,10 C8.5,9.5 9,9 9.5,9 C10,9 10.5,9.5 10.5,10 L10.5,11 C10.5,11.5 10,12 9.5,12 C9,12 8.5,11.5 8.5,11 Z M15.5,10 C15.5,9.5 16,9 16.5,9 C17,9 17.5,9.5 17.5,10 L17.5,11 C17.5,11.5 17,12 16.5,12 C16,12 15.5,11.5 15.5,11 Z" />
+</vector>

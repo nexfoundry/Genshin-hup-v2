@@ -1,0 +1,8 @@
+{
+  "name": "Remix Genshin HUB v2",
+  "description": "Premium character database and companion app for Genshin adventurers",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

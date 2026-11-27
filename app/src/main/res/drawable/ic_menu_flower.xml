@@ -1,0 +1,31 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 5-Petal Flower for Artifacts matching reference image -->
+    <!-- Top petal -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,3.5 C10.8,5.5 10.8,8.2 12,9.8 C13.2,8.2 13.2,5.5 12,3.5 Z" />
+    <!-- Top-right petal -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M19.5,8 C17.3,7.6 15,9.2 14.5,11.2 C16.5,11 19,9.8 19.5,8 Z" />
+    <!-- Bottom-right petal -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M16.5,19 C15.5,17 13.5,16 12.8,17.8 C14,19.2 15.8,20.2 16.5,19 Z" />
+    <!-- Bottom-left petal -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M7.5,19 C8.2,20.2 10,19.2 11.2,17.8 C10.5,16 8.5,17 7.5,19 Z" />
+    <!-- Top-left petal -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M4.5,8 C5,9.8 7.5,11 9.5,11.2 C9,9.2 6.7,7.6 4.5,8 Z" />
+    <!-- Central Flower Core -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,10.5 C11.2,10.5 10.5,11.2 10.5,12 C10.5,12.8 11.2,13.5 12,13.5 C12.8,13.5 13.5,12.8 13.5,12 C13.5,11.2 12.8,10.5 12,10.5 Z" />
+</vector>
