@@ -184,14 +184,13 @@ fun GenshinHubScreen(
     }
   }
 
-  val animatedHeaderScrollFraction by animateFloatAsState(
-    targetValue = if (selectedIndex == 0) characterScrollFraction else 0f,
-    animationSpec = spring(
-      dampingRatio = Spring.DampingRatioNoBouncy,
-      stiffness = Spring.StiffnessMediumLow
-    ),
-    label = "top_header_scroll_anim"
-  )
+  // Quantized to 12 steps so the header relayouts a handful of times across the
+  // whole scroll range instead of on every scroll frame (scroll jank fix).
+  val animatedHeaderScrollFraction by remember {
+    derivedStateOf {
+      if (selectedIndex == 0) (characterScrollFraction * 12).toInt() / 12f else 0f
+    }
+  }
 
   // Filtered characters
   val filteredCharacters by remember {
@@ -1040,12 +1039,7 @@ private fun CharactersContent(
         Row(
           modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 5.dp)
-            .animateItem(
-              fadeInSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
-              fadeOutSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
-              placementSpec = spring(dampingRatio = 0.82f, stiffness = 380f)
-            ),
+            .padding(horizontal = 16.dp, vertical = 5.dp),
           horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
           rowChars.forEach { char ->
@@ -1072,11 +1066,6 @@ private fun CharactersContent(
           modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
-            .animateItem(
-              fadeInSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
-              fadeOutSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
-              placementSpec = spring(dampingRatio = 0.82f, stiffness = 380f)
-            )
         ) {
           CharacterListCard(
             character = char,
@@ -1092,12 +1081,7 @@ private fun CharactersContent(
         Box(
           modifier = Modifier
             .fillMaxWidth()
-            .padding(32.dp)
-            .animateItem(
-              fadeInSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
-              fadeOutSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
-              placementSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing)
-            ),
+            .padding(32.dp),
           contentAlignment = Alignment.Center
         ) {
           Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1390,12 +1374,7 @@ private fun WeaponsContent(
         Row(
           modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 5.dp)
-            .animateItem(
-              fadeInSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
-              fadeOutSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
-              placementSpec = spring(dampingRatio = 0.82f, stiffness = 380f)
-            ),
+            .padding(horizontal = 16.dp, vertical = 5.dp),
           horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
           rowWeapons.forEach { weapon ->

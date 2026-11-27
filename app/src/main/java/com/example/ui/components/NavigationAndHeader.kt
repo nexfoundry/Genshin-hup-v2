@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import android.content.Context
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -325,7 +326,13 @@ fun TopHeader(
   scrollFraction: Float = 0f,
   modifier: Modifier = Modifier,
 ) {
-  var ticketCount by remember { mutableStateOf(3) }
+  // Badge clears once the Redemption Code sheet has been opened, persisted so it
+  // stays cleared across app restarts.
+  val appContext = LocalContext.current.applicationContext
+  val seenPrefs = remember { appContext.getSharedPreferences("genshin_hub_prefs", Context.MODE_PRIVATE) }
+  var ticketCount by remember {
+    mutableStateOf(if (seenPrefs.getBoolean("redemption_codes_seen", false)) 0 else 3)
+  }
   val clampedFraction = if (scrollFraction.isNaN()) 0f else scrollFraction.coerceIn(0f, 1f)
 
   // Scroll-based subtle shrink and fade transformations
@@ -394,7 +401,13 @@ fun TopHeader(
           contentAlignment = Alignment.Center
         ) {
           HeaderCircleButton(
-            onClick = onTicketClick,
+            onClick = {
+              if (ticketCount > 0) {
+                ticketCount = 0
+                seenPrefs.edit().putBoolean("redemption_codes_seen", true).apply()
+              }
+              onTicketClick()
+            },
             buttonInnerSize = buttonInnerSize,
             testTag = "btn_header_ticket"
           ) {

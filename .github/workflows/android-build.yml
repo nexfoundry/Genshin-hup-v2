@@ -22,12 +22,36 @@ jobs:
           curl -sSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-9.3.1-bin.zip
           sudo unzip -q /tmp/gradle.zip -d /opt
           echo "/opt/gradle-9.3.1/bin" >> "$GITHUB_PATH"
-      - name: Build APK and record screenshots
-        run: gradle :app:assembleDebug :app:recordRoborazziDebug --no-daemon --stacktrace
+      - name: Restore CI signing keystore
+        uses: actions/cache/restore@v4
+        with:
+          path: ci-keys
+          key: ci-upload-key-v1
+      - name: Generate CI signing keystore if missing
+        run: |
+          mkdir -p ci-keys
+          if [ ! -f ci-keys/upload.jks ]; then
+            keytool -genkeypair -v -keystore ci-keys/upload.jks -alias upload \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass android -keypass android \
+              -dname "CN=Genshin HUB CI, O=NexForge Labs, C=MA"
+          fi
+      - name: Build APKs and record screenshots
+        run: gradle :app:assembleDebug :app:assembleRelease :app:recordRoborazziDebug --no-daemon --stacktrace
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/ci-keys/upload.jks
+          STORE_PASSWORD: android
+          KEY_PASSWORD: android
+      - name: Save CI signing keystore
+        uses: actions/cache/save@v4
+        with:
+          path: ci-keys
+          key: ci-upload-key-v1
       - name: Collect outputs
         run: |
           mkdir -p out
           cp app/build/outputs/apk/debug/app-debug.apk out/
+          cp app/build/outputs/apk/release/app-release.apk out/
           cp app/src/test/screenshots/*.png out/ 2>/dev/null || true
           ls -la out
       - name: Create release

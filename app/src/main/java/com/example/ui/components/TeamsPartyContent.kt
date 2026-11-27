@@ -284,11 +284,6 @@ fun TeamsPartyContent(
         modifier = Modifier
           .fillMaxWidth()
           .padding(vertical = 4.dp)
-          .animateItem(
-            fadeInSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
-            fadeOutSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
-            placementSpec = spring(dampingRatio = 0.82f, stiffness = 380f)
-          )
           .clip(RoundedCornerShape(14.dp))
           .clickable {
             subtleHaptics.performCardTap()
