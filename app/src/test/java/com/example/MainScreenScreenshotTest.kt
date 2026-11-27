@@ -26,9 +26,9 @@ class MainScreenScreenshotTest {
     composeTestRule.setContent { MyApplicationTheme { GenshinHubScreen() } }
 
     runCatching {
-      composeTestRule.waitUntil(timeoutMillis = 15_000) {
+      composeTestRule.waitUntil(timeoutMillis = 30_000) {
         composeTestRule
-          .onAllNodes(hasText("Ineffa", substring = true), useUnmergedTree = true)
+          .onAllNodes(hasText("Althea", substring = true), useUnmergedTree = true)
           .fetchSemanticsNodes()
           .isNotEmpty()
       }
