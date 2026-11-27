@@ -25,13 +25,17 @@ class MainScreenScreenshotTest {
   fun main_screen_screenshot() {
     composeTestRule.setContent { MyApplicationTheme { GenshinHubScreen() } }
 
-    runCatching {
-      composeTestRule.waitUntil(timeoutMillis = 30_000) {
-        composeTestRule
-          .onAllNodes(hasText("Althea", substring = true), useUnmergedTree = true)
-          .fetchSemanticsNodes()
-          .isNotEmpty()
-      }
+    // Robolectric pauses the main looper, so pump it with waitForIdle() between
+    // real-time sleeps until the character grid has loaded (or give up).
+    val deadline = System.currentTimeMillis() + 60_000
+    var loaded = false
+    while (!loaded && System.currentTimeMillis() < deadline) {
+      composeTestRule.waitForIdle()
+      loaded = composeTestRule
+        .onAllNodes(hasText("Althea", substring = true), useUnmergedTree = true)
+        .fetchSemanticsNodes()
+        .isNotEmpty()
+      if (!loaded) Thread.sleep(500)
     }
     composeTestRule.waitForIdle()
 
