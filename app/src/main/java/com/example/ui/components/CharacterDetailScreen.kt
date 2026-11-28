@@ -92,6 +92,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -109,18 +110,32 @@ import com.example.model.ConstellationNode
 import com.example.model.TalentInfo
 import com.example.util.rememberSubtleHaptics
 import com.example.model.TalentType
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalTextStyle
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 
 // Irminsul-style neutral palette for the character detail page
-private val IrmBg = Color(0xFF0E0E11)
-private val IrmCard = Color(0xFF1B1B20)
-private val IrmCardAlt = Color(0xFF141419)
-private val IrmBorder = Color(0xFF2C2C34)
-private val IrmDivider = Color(0xFF26262E)
-private val IrmGold = Color(0xFFF2B84B)
-private val IrmSub = Color(0xFFA6A6B0)
+private val IrmBg = Color(0xFF080808)
+private val IrmCard = Color(0xFF1E1E1E)
+private val IrmCardInner = Color(0xFF101010)
+private val IrmBorder = Color(0xFF505050)
+private val IrmDivider = Color(0xFF2A2A2A)
+private val IrmGold = Color(0xFFECD133)
+private val IrmGoldSoft = Color(0xFFFFCC33)
+private val IrmSub = Color(0xFFCDCDCD)
+
+// irminsul.gg uses the Geist typeface (SIL OFL) - bundled in res/font
+private val GeistFamily = FontFamily(
+  Font(com.example.R.font.geist_regular, FontWeight.Normal),
+  Font(com.example.R.font.geist_medium, FontWeight.Medium),
+  Font(com.example.R.font.geist_semibold, FontWeight.SemiBold),
+  Font(com.example.R.font.geist_bold, FontWeight.Bold),
+)
 
 @Composable
 fun CharacterDetailScreen(
@@ -149,6 +164,7 @@ fun CharacterDetailScreen(
     )
   }
 
+  CompositionLocalProvider(LocalTextStyle provides TextStyle(fontFamily = GeistFamily)) {
   Box(
     modifier = modifier
       .fillMaxSize()
@@ -222,6 +238,7 @@ fun CharacterDetailScreen(
         }
     )
   }
+  }
 }
 
 @Composable
@@ -236,8 +253,7 @@ fun CharacterDetailActionBar(
     modifier = modifier
       .fillMaxWidth()
       .testTag("character_detail_action_bar"),
-    color = Color(0xF2090E20),
-    border = BorderStroke(1.dp, IrmBorder),
+    color = Color(0xF2101010),
     shadowElevation = 8.dp
   ) {
     Row(
@@ -449,8 +465,10 @@ private fun DetailHeroHeader(
 
       Text(
         text = character.title,
-        color = IrmSub,
-        fontSize = 13.sp
+        color = TextPrimary,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Bold,
+        fontStyle = FontStyle.Italic
       )
 
       Spacer(modifier = Modifier.height(10.dp))
@@ -491,6 +509,13 @@ private fun StatsTabContent(
   ) {
     IrmSectionHeader("Stats")
     Spacer(modifier = Modifier.height(10.dp))
+    Text(
+      text = "Lv. $selectedLevel",
+      color = TextPrimary,
+      fontSize = 12.sp,
+      fontWeight = FontWeight.Medium
+    )
+    Spacer(modifier = Modifier.height(8.dp))
 
     // Level selector (irminsul slider adapted to mobile chips)
     val levels = listOf(1, 20, 40, 60, 70, 80, 90)
@@ -503,12 +528,7 @@ private fun StatsTabContent(
         Box(
           modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(if (isSelected) IrmGold else IrmCard)
-            .border(
-              1.dp,
-              if (isSelected) IrmGold else IrmBorder,
-              RoundedCornerShape(10.dp)
-            )
+            .background(if (isSelected) IrmGold else IrmCardInner)
             .clickable { onLevelSelect(lvl) }
             .padding(horizontal = 14.dp, vertical = 7.dp)
             .testTag("level_chip_$lvl"),
@@ -529,9 +549,8 @@ private fun StatsTabContent(
     // Stat rows (irminsul table style: icon + label left, value right)
     Card(
       modifier = Modifier.fillMaxWidth(),
-      shape = RoundedCornerShape(14.dp),
-      colors = CardDefaults.cardColors(containerColor = IrmCard),
-      border = BorderStroke(1.dp, IrmBorder)
+      shape = RoundedCornerShape(4.dp),
+      colors = CardDefaults.cardColors(containerColor = IrmCardInner)
     ) {
       Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
         IrmStatRow(Icons.Filled.Favorite, "Base HP", stats["Base HP"] ?: "${character.baseHp}")
@@ -559,11 +578,13 @@ private fun StatsTabContent(
 
     Spacer(modifier = Modifier.height(20.dp))
 
-    // Ascension section (irminsul: totals chips + per-phase costs)
+    // Ascension section (irminsul: material total chips + phase selector)
     IrmSectionHeader("Ascension")
     Spacer(modifier = Modifier.height(10.dp))
 
     val commonBase = extras.commonDrop.replace(Regex("s$"), "")
+    val phases = remember(character.id) { CharacterDetailProvider.ascensionPhasesFor(character) }
+    var selectedPhase by remember { mutableIntStateOf(0) } // 0 = totals
     val totalChips = listOf(
       "420,000 Mora",
       "168x ${extras.localSpecialty}",
@@ -572,23 +593,30 @@ private fun StatsTabContent(
       "30x ${commonBase} II",
       "36x ${commonBase} III"
     )
+    val phaseChips = if (selectedPhase == 0) {
+      totalChips
+    } else {
+      val phase = phases[selectedPhase - 1]
+      listOf("${phase.mora} Mora") + phase.materials
+    }
+
+    // Material chips (irminsul: dark chips, white bold counts)
     LazyRow(
       horizontalArrangement = Arrangement.spacedBy(8.dp),
       modifier = Modifier.fillMaxWidth()
     ) {
-      items(totalChips) { chip ->
+      items(phaseChips) { chip ->
         Box(
           modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(IrmCardAlt)
-            .border(1.dp, IrmBorder, RoundedCornerShape(10.dp))
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(4.dp))
+            .background(IrmCardInner)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
         ) {
           Text(
             text = chip,
-            color = IrmGold,
-            fontSize = 11.5.sp,
-            fontWeight = FontWeight.SemiBold
+            color = TextPrimary,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold
           )
         }
       }
@@ -596,44 +624,29 @@ private fun StatsTabContent(
 
     Spacer(modifier = Modifier.height(12.dp))
 
-    Card(
-      modifier = Modifier.fillMaxWidth(),
-      shape = RoundedCornerShape(14.dp),
-      colors = CardDefaults.cardColors(containerColor = IrmCard),
-      border = BorderStroke(1.dp, IrmBorder)
+    // Phase selector (irminsul phase levels 20..90 + totals)
+    val phaseLabels = listOf("Total", "20", "40", "50", "60", "70", "80")
+    LazyRow(
+      horizontalArrangement = Arrangement.spacedBy(6.dp),
+      modifier = Modifier.fillMaxWidth()
     ) {
-      Column(modifier = Modifier.padding(14.dp)) {
-        CharacterDetailProvider.ascensionPhasesFor(character).forEachIndexed { index, phase ->
-          if (index > 0) {
-            HorizontalDivider(color = IrmDivider, modifier = Modifier.padding(vertical = 10.dp))
-          }
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-          ) {
-            Text(
-              text = phase.label,
-              color = TextPrimary,
-              fontSize = 12.5.sp,
-              fontWeight = FontWeight.SemiBold
-            )
-            Text(
-              text = "${phase.mora} Mora",
-              color = IrmGold,
-              fontSize = 11.5.sp,
-              fontWeight = FontWeight.Bold
-            )
-          }
-          Spacer(modifier = Modifier.height(4.dp))
-          phase.materials.forEach { mat ->
-            Text(
-              text = mat,
-              color = IrmSub,
-              fontSize = 11.5.sp,
-              lineHeight = 16.sp
-            )
-          }
+      items(phaseLabels.size) { idx ->
+        val isSelected = selectedPhase == idx
+        Box(
+          modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (isSelected) IrmGold else IrmCardInner)
+            .clickable { selectedPhase = idx }
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .testTag("asc_phase_chip_$idx"),
+          contentAlignment = Alignment.Center
+        ) {
+          Text(
+            text = phaseLabels[idx],
+            color = if (isSelected) Color(0xFF141414) else IrmSub,
+            fontSize = 12.sp,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+          )
         }
       }
     }
@@ -675,14 +688,15 @@ private fun IrmStatRow(
     Spacer(modifier = Modifier.width(10.dp))
     Text(
       text = label,
-      color = IrmSub,
-      fontSize = 13.sp,
+      color = TextPrimary,
+      fontSize = 12.5.sp,
+      fontWeight = FontWeight.Bold,
       modifier = Modifier.weight(1f)
     )
     Text(
       text = value,
       color = valueColor,
-      fontSize = 13.sp,
+      fontSize = 12.5.sp,
       fontWeight = FontWeight.Bold
     )
   }
@@ -784,8 +798,7 @@ private fun TalentsTabContent(
         Box(
           modifier = Modifier
             .clip(RoundedCornerShape(9.dp))
-            .background(if (isSelected) IrmGold else IrmCard)
-            .border(1.dp, if (isSelected) IrmGold else IrmBorder, RoundedCornerShape(9.dp))
+            .background(if (isSelected) IrmGold else IrmCardInner)
             .clickable { talentLevel = lvl }
             .padding(horizontal = 12.dp, vertical = 6.dp)
             .testTag("talent_level_chip_$lvl"),
@@ -803,9 +816,8 @@ private fun TalentsTabContent(
     Spacer(modifier = Modifier.height(10.dp))
     Card(
       modifier = Modifier.fillMaxWidth(),
-      shape = RoundedCornerShape(14.dp),
-      colors = CardDefaults.cardColors(containerColor = IrmCard),
-      border = BorderStroke(1.dp, IrmBorder)
+      shape = RoundedCornerShape(8.dp),
+      colors = CardDefaults.cardColors(containerColor = IrmCard)
     ) {
       Column(modifier = Modifier.padding(14.dp)) {
         Row(
@@ -846,131 +858,156 @@ private fun TalentCard(
   elementColor: Color,
   scalingRows: List<String> = emptyList(),
 ) {
-  Card(
+  val isPassive = talent.type in listOf(TalentType.PASSIVE_1, TalentType.PASSIVE_2, TalentType.PASSIVE_UTILITY)
+  Column(
     modifier = Modifier
       .fillMaxWidth()
-      .testTag("talent_card_${talent.name.lowercase().replace(" ", "_")}"),
-    shape = RoundedCornerShape(14.dp),
-    colors = CardDefaults.cardColors(containerColor = IrmCard),
-    border = BorderStroke(1.dp, IrmBorder)
+      .testTag("talent_card_${talent.name.lowercase().replace(" ", "_")}")
   ) {
-    Column(modifier = Modifier.padding(14.dp)) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-      ) {
-        BadgePill(
-          text = talent.type.label,
-          color = when (talent.type) {
-            TalentType.NORMAL_ATTACK -> Color(0xFFA6A6B0)
-            TalentType.ELEMENTAL_SKILL -> elementColor
-            TalentType.ELEMENTAL_BURST -> IrmSub
-            else -> IrmGold
-          }
-        )
-
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-          talent.cooldown?.let { cd ->
-            Surface(
-              shape = RoundedCornerShape(6.dp),
-              color = Color(0xFF141419)
+    if (!isPassive) {
+      // irminsul: gold type label above the talent name
+      Text(
+        text = talent.type.label,
+        color = IrmGoldSoft,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Bold
+      )
+      Spacer(modifier = Modifier.height(2.dp))
+    }
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      Text(
+        text = talent.name,
+        color = TextPrimary,
+        fontSize = 16.sp,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.weight(1f)
+      )
+      Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        talent.cooldown?.let { cd ->
+          Surface(
+            shape = RoundedCornerShape(6.dp),
+            color = IrmCardInner
+          ) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
-              Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-              ) {
-                Icon(
-                  imageVector = Icons.Default.Timer,
-                  contentDescription = null,
-                  tint = TextMuted,
-                  modifier = Modifier.size(11.dp)
-                )
-                Spacer(modifier = Modifier.width(3.dp))
-                Text(text = cd, color = TextSecondary, fontSize = 10.sp)
-              }
+              Icon(
+                imageVector = Icons.Default.Timer,
+                contentDescription = null,
+                tint = IrmSub,
+                modifier = Modifier.size(11.dp)
+              )
+              Spacer(modifier = Modifier.width(3.dp))
+              Text(text = cd, color = IrmSub, fontSize = 10.sp)
             }
           }
+        }
 
-          talent.energyCost?.let { cost ->
-            Surface(
-              shape = RoundedCornerShape(6.dp),
-              color = Color(0xFF141419)
+        talent.energyCost?.let { cost ->
+          Surface(
+            shape = RoundedCornerShape(6.dp),
+            color = IrmCardInner
+          ) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
-              Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-              ) {
-                Icon(
-                  imageVector = Icons.Default.Bolt,
-                  contentDescription = null,
-                  tint = elementColor,
-                  modifier = Modifier.size(11.dp)
-                )
-                Spacer(modifier = Modifier.width(3.dp))
-                Text(text = "$cost Energy", color = elementColor, fontSize = 10.sp)
-              }
+              Icon(
+                imageVector = Icons.Default.Bolt,
+                contentDescription = null,
+                tint = elementColor,
+                modifier = Modifier.size(11.dp)
+              )
+              Spacer(modifier = Modifier.width(3.dp))
+              Text(text = "$cost Energy", color = elementColor, fontSize = 10.sp)
             }
           }
         }
       }
-
-      Spacer(modifier = Modifier.height(8.dp))
-
+    }
+    if (isPassive) {
+      Spacer(modifier = Modifier.height(2.dp))
       Text(
-        text = talent.name,
-        color = TextPrimary,
-        fontSize = 15.sp,
+        text = talent.type.label,
+        color = IrmGoldSoft,
+        fontSize = 12.sp,
         fontWeight = FontWeight.Bold
       )
+    }
 
-      Spacer(modifier = Modifier.height(6.dp))
+    Spacer(modifier = Modifier.height(8.dp))
 
+    // Description card (irminsul: #1E1E1E, 8px radius, 16px padding)
+    Surface(
+      shape = RoundedCornerShape(8.dp),
+      color = IrmCard,
+      modifier = Modifier.fillMaxWidth()
+    ) {
       Text(
         text = talent.description,
-        color = TextSecondary,
-        fontSize = 12.5.sp,
-        lineHeight = 18.sp
+        color = IrmSub,
+        fontSize = 13.sp,
+        lineHeight = 21.sp,
+        modifier = Modifier.padding(16.dp)
       )
-      if (scalingRows.isNotEmpty()) {
-        Spacer(modifier = Modifier.height(10.dp))
-        Surface(
-          shape = RoundedCornerShape(10.dp),
-          color = Color(0xFF141419),
-          border = BorderStroke(1.dp, Color(0xFF2C2C34))
-        ) {
-          Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+    }
+
+    if (scalingRows.isNotEmpty()) {
+      Spacer(modifier = Modifier.height(12.dp))
+
+      // Scaling table (irminsul: #101010, 4px radius, white bold rows)
+      Surface(
+        shape = RoundedCornerShape(4.dp),
+        color = IrmCardInner,
+        modifier = Modifier.fillMaxWidth()
+      ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+          ) {
             Text(
-              text = "SKILL SCALING (Lv. 10)",
-              color = TextMuted,
-              fontSize = 10.sp,
-              fontWeight = FontWeight.Bold,
-              letterSpacing = 0.8.sp
+              text = "Skill Scaling",
+              color = TextPrimary,
+              fontSize = 13.sp,
+              fontWeight = FontWeight.Bold
             )
-            Spacer(modifier = Modifier.height(6.dp))
-            scalingRows.forEachIndexed { index, row ->
-              val label = row.substringBefore(": ")
-              val value = row.substringAfter(": ", "")
-              if (index > 0) {
-                HorizontalDivider(color = Color(0xFF26262E), modifier = Modifier.padding(vertical = 5.dp))
-              }
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-              ) {
-                Text(
-                  text = label,
-                  color = TextSecondary,
-                  fontSize = 11.5.sp,
-                  modifier = Modifier.weight(1f)
-                )
-                Text(
-                  text = value,
-                  color = IrmGold,
-                  fontSize = 11.5.sp,
-                  fontWeight = FontWeight.SemiBold
-                )
-              }
+            Text(
+              text = "Lv. 10",
+              color = IrmGold,
+              fontSize = 13.sp,
+              fontWeight = FontWeight.Bold
+            )
+          }
+          Spacer(modifier = Modifier.height(8.dp))
+          scalingRows.forEachIndexed { index, row ->
+            val label = row.substringBefore(": ")
+            val value = row.substringAfter(": ", "")
+            if (index > 0) {
+              HorizontalDivider(color = IrmDivider, modifier = Modifier.padding(vertical = 6.dp))
+            }
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+              Text(
+                text = label,
+                color = TextPrimary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+              )
+              Text(
+                text = value,
+                color = TextPrimary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+              )
             }
           }
         }
@@ -1016,37 +1053,33 @@ private fun ConstellationTabContent(
             activeNodes = if (activeNodes == node.level) node.level - 1 else node.level
           }
           .testTag("constellation_node_${node.level}"),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(
-          containerColor = if (isUnlocked) IrmCard else Color(0xFF101014)
-        ),
-        border = BorderStroke(
-          1.dp,
-          if (isUnlocked) elementColor.copy(alpha = 0.6f) else IrmBorder
+          containerColor = if (isUnlocked) IrmCard else IrmCardInner
         )
       ) {
         Row(
           modifier = Modifier
             .fillMaxWidth()
-            .padding(12.dp),
+            .padding(16.dp),
           verticalAlignment = Alignment.Top
         ) {
-          // Roman numeral badge
+          // Gold circle badge (irminsul: gold-bordered circular icon)
           Box(
             modifier = Modifier
-              .size(36.dp)
+              .size(40.dp)
               .clip(CircleShape)
-              .background(if (isUnlocked) elementColor.copy(alpha = 0.2f) else Color(0xFF141419))
+              .background(IrmCardInner)
               .border(
-                1.dp,
-                if (isUnlocked) elementColor else Color(0xFF2C2C34),
+                2.dp,
+                if (isUnlocked) IrmGold else IrmDivider,
                 CircleShape
               ),
             contentAlignment = Alignment.Center
           ) {
             Text(
               text = "C${node.level}",
-              color = if (isUnlocked) elementColor else TextMuted,
+              color = if (isUnlocked) IrmGold else IrmSub,
               fontSize = 13.sp,
               fontWeight = FontWeight.Bold
             )
@@ -1067,14 +1100,6 @@ private fun ConstellationTabContent(
                 fontWeight = FontWeight.Bold
               )
 
-              if (isUnlocked) {
-                Icon(
-                  imageVector = Icons.Filled.Star,
-                  contentDescription = "Unlocked",
-                  tint = IrmGold,
-                  modifier = Modifier.size(14.dp)
-                )
-              }
             }
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -1116,32 +1141,33 @@ private fun AboutSection(
 
     Spacer(modifier = Modifier.height(14.dp))
 
-    // Dossier card (irminsul sidebar: label left, value right)
-    Card(
-      modifier = Modifier.fillMaxWidth(),
-      shape = RoundedCornerShape(14.dp),
-      colors = CardDefaults.cardColors(containerColor = IrmCard),
-      border = BorderStroke(1.dp, IrmBorder)
-    ) {
-      Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
-        SecondaryStatRow("Constellation", character.constellation)
-        IrmRowDivider()
-        SecondaryStatRow("Nation", extras.nation)
-        IrmRowDivider()
-        SecondaryStatRow("Birthday", profile.birthday)
-        IrmRowDivider()
-        SecondaryStatRow("Release", extras.releaseDate)
-        IrmRowDivider()
-        SecondaryStatRow("Voice Actor (EN)", extras.voiceActorEn)
-        IrmRowDivider()
-        SecondaryStatRow("Voice Actor (JP)", extras.voiceActorJp)
-        IrmRowDivider()
-        SecondaryStatRow("Affiliation", profile.affiliation)
-        IrmRowDivider()
-        SecondaryStatRow("Signature Dish", profile.specialDish)
-        IrmRowDivider()
-        SecondaryStatRow("Weapon", character.weapon.displayName)
-      }
+    // Dossier (irminsul info panel: label above value, plain block, no card)
+    val dossierRows = listOf(
+      "Constellation" to character.constellation,
+      "Nation" to extras.nation,
+      "Birthday" to profile.birthday,
+      "Release" to extras.releaseDate,
+      "Voice Actor (EN)" to extras.voiceActorEn,
+      "Voice Actor (JP)" to extras.voiceActorJp,
+      "Affiliation" to profile.affiliation,
+      "Signature Dish" to profile.specialDish,
+      "Weapon" to character.weapon.displayName
+    )
+    dossierRows.forEach { (label, value) ->
+      Text(
+        text = label,
+        color = IrmSub,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Medium
+      )
+      Spacer(modifier = Modifier.height(2.dp))
+      Text(
+        text = value,
+        color = TextPrimary,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Bold
+      )
+      Spacer(modifier = Modifier.height(12.dp))
     }
   }
 }
@@ -1206,9 +1232,8 @@ private fun BuildTabContent(
     // Stat priority
     Card(
       modifier = Modifier.fillMaxWidth(),
-      shape = RoundedCornerShape(14.dp),
-      colors = CardDefaults.cardColors(containerColor = IrmCard),
-      border = BorderStroke(1.dp, IrmBorder)
+      shape = RoundedCornerShape(8.dp),
+      colors = CardDefaults.cardColors(containerColor = IrmCard)
     ) {
       Column(modifier = Modifier.padding(14.dp)) {
         Text(

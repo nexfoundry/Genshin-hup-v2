@@ -81,7 +81,7 @@ class DetailScreenScreenshotTest {
   fun detail_ascension_screenshot() {
     setDetailContent()
     waitForText("Ineffa")
-    scrollTo("Ascension 4")
+    scrollTo("420,000 Mora")
     composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/detail_ascension.png")
   }
 
@@ -89,7 +89,7 @@ class DetailScreenScreenshotTest {
   fun detail_talents_screenshot() {
     setDetailContent()
     waitForText("Ineffa")
-    scrollTo("SKILL SCALING")
+    scrollTo("Skill Scaling")
     composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/detail_talents.png")
   }
 
