@@ -177,21 +177,7 @@ fun CharacterDetailScreen(
         bottom = 84.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
       )
     ) {
-      // 1. Hero Header & Portrait with expanding shared-element transition
-      item(key = "hero_header") {
-        DetailHeroHeader(
-          character = character,
-          profile = profile,
-          onDismiss = onDismiss,
-          onFavoriteToggle = onFavoriteToggle,
-          heroEntranceProgress = heroEntrance.value
-        )
-      }
-
-      // 2. Sections in irminsul.gg order: about -> stats -> ascension -> talents -> passive -> constellation -> build
-      item(key = "section_about") {
-        AboutSection(character = character, profile = profile)
-      }
+      // irminsul.gg mobile order: stats -> ascension -> art/info -> talents -> passive -> constellation -> build
       item(key = "section_stats") {
         StatsTabContent(
           character = character,
@@ -201,6 +187,23 @@ fun CharacterDetailScreen(
             selectedLevel = lvl
           }
         )
+      }
+      item(key = "section_ascension") {
+        AscensionTabContent(character = character)
+      }
+
+      // Hero portrait + name/chips (after ascension, like irminsul mobile)
+      item(key = "hero_header") {
+        DetailHeroHeader(
+          character = character,
+          profile = profile,
+          onDismiss = onDismiss,
+          onFavoriteToggle = onFavoriteToggle,
+          heroEntranceProgress = heroEntrance.value
+        )
+      }
+      item(key = "section_about") {
+        AboutSection(character = character, profile = profile)
       }
       item(key = "section_talents") {
         TalentsTabContent(
@@ -500,7 +503,6 @@ private fun StatsTabContent(
   val profile = remember(character.id) {
     CharacterDetailProvider.getProfile(character)
   }
-  val extras = remember(character.id) { CharacterDetailProvider.getExtras(character) }
 
   Column(
     modifier = Modifier
@@ -575,7 +577,17 @@ private fun StatsTabContent(
         )
       }
     }
+  }
+}
 
+@Composable
+private fun AscensionTabContent(character: Character) {
+  val extras = remember(character.id) { CharacterDetailProvider.getExtras(character) }
+  Column(
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(horizontal = 16.dp, vertical = 8.dp)
+  ) {
     Spacer(modifier = Modifier.height(20.dp))
 
     // Ascension section (irminsul: material total chips + phase selector)
@@ -755,15 +767,42 @@ private fun TalentsTabContent(
       WeaponType.BOW -> listOf("Charged Attack DMG: 124.0% ATK aimed", "Plunging Attack DMG: 56.8% ATK")
       WeaponType.CATALYST -> listOf("Charged Attack DMG: 147.2% ATK", "Plunging Attack DMG: 56.8% ATK")
     }
-    combatTalents.forEachIndexed { index, talent ->
-      val rows = (extras.talentScaling.getOrNull(index)?.split("; ") ?: emptyList()) +
-        (if (index == 0) naWeaponRows else emptyList())
+    // irminsul mobile: selector row + one talent shown at a time (icons replaced by text chips)
+    if (combatTalents.isNotEmpty()) {
+      var selectedTalentIdx by remember { mutableIntStateOf(0) }
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth()
+      ) {
+        combatTalents.forEachIndexed { idx, t ->
+          val isSel = idx == selectedTalentIdx
+          Box(
+            modifier = Modifier
+              .clip(RoundedCornerShape(20.dp))
+              .background(if (isSel) IrmGold else IrmCardInner)
+              .clickable { selectedTalentIdx = idx }
+              .padding(horizontal = 14.dp, vertical = 8.dp)
+              .testTag("talent_selector_$idx"),
+            contentAlignment = Alignment.Center
+          ) {
+            Text(
+              text = t.type.label,
+              color = if (isSel) Color(0xFF141414) else IrmSub,
+              fontSize = 12.sp,
+              fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium
+            )
+          }
+        }
+      }
+      Spacer(modifier = Modifier.height(12.dp))
+      val talent = combatTalents[selectedTalentIdx]
+      val rows = (extras.talentScaling.getOrNull(selectedTalentIdx)?.split("; ") ?: emptyList()) +
+        (if (selectedTalentIdx == 0) naWeaponRows else emptyList())
       TalentCard(
         talent = talent,
         elementColor = elementColor,
         scalingRows = rows
       )
-      Spacer(modifier = Modifier.height(10.dp))
     }
 
     Spacer(modifier = Modifier.height(10.dp))
@@ -1153,21 +1192,27 @@ private fun AboutSection(
       "Signature Dish" to profile.specialDish,
       "Weapon" to character.weapon.displayName
     )
-    dossierRows.forEach { (label, value) ->
-      Text(
-        text = label,
-        color = IrmSub,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Medium
-      )
-      Spacer(modifier = Modifier.height(2.dp))
-      Text(
-        text = value,
-        color = TextPrimary,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.Bold
-      )
-      Spacer(modifier = Modifier.height(12.dp))
+    dossierRows.chunked(2).forEach { pair ->
+      Row(modifier = Modifier.fillMaxWidth()) {
+        pair.forEach { (label, value) ->
+          Column(modifier = Modifier.weight(1f).padding(end = 10.dp, bottom = 12.dp)) {
+            Text(
+              text = label,
+              color = IrmSub,
+              fontSize = 11.sp,
+              fontWeight = FontWeight.Medium
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+              text = value,
+              color = TextPrimary,
+              fontSize = 13.sp,
+              fontWeight = FontWeight.Bold
+            )
+          }
+        }
+        if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
+      }
     }
   }
 }
