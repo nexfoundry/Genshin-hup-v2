@@ -3,7 +3,9 @@ package com.example
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import com.example.model.SampleCharacters
 import com.example.ui.components.CharacterDetailScreen
@@ -81,7 +83,7 @@ class DetailScreenScreenshotTest {
   fun detail_ascension_screenshot() {
     setDetailContent()
     waitForText("Ineffa")
-    scrollTo("420,000 Mora")
+    scrollTo("420,000")
     composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/detail_ascension.png")
   }
 
@@ -90,6 +92,10 @@ class DetailScreenScreenshotTest {
     setDetailContent()
     waitForText("Ineffa")
     scrollTo("Skill Scaling")
+    composeTestRule.onNodeWithText("Skill Scaling", substring = true, useUnmergedTree = true).performClick()
+    composeTestRule.waitForIdle()
+    Thread.sleep(400)
+    composeTestRule.waitForIdle()
     composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/detail_talents.png")
   }
 
@@ -97,6 +103,11 @@ class DetailScreenScreenshotTest {
   fun detail_cost_screenshot() {
     setDetailContent()
     waitForText("Ineffa")
+    scrollTo("Level Up Cost")
+    composeTestRule.onNodeWithText("Level Up Cost", substring = true, useUnmergedTree = true).performClick()
+    composeTestRule.waitForIdle()
+    Thread.sleep(400)
+    composeTestRule.waitForIdle()
     scrollTo("Total to Lv.")
     composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/detail_cost.png")
   }
@@ -105,7 +116,7 @@ class DetailScreenScreenshotTest {
   fun detail_constellation_screenshot() {
     setDetailContent()
     waitForText("Ineffa")
-    scrollTo("C1")
+    scrollTo("Resonant Capacitor")
     composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/detail_constellation.png")
   }
 

@@ -25,6 +25,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -40,6 +41,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -48,6 +52,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -58,6 +63,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Star
@@ -72,6 +80,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -80,6 +90,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,7 +108,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import com.example.model.Character
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import com.example.R
 import com.example.model.CharacterDetailProvider
 import com.example.model.BuildRecommendationProvider
 import com.example.model.SampleWeapons
@@ -136,6 +151,51 @@ private val GeistFamily = FontFamily(
   Font(com.example.R.font.geist_semibold, FontWeight.SemiBold),
   Font(com.example.R.font.geist_bold, FontWeight.Bold),
 )
+
+
+// irminsul mobile panel palette (sampled from the user's screenshots)
+private val IrmPanelBg = Color(0xFF1F1F1F)
+private val IrmPanelHeader = Color(0xFF111111)
+private val IrmPanelCard = Color(0xFF282828)
+private val IrmPanelDivider = Color(0xFF2E2E2E)
+
+// Section panel: black title bar + divider holding dark-gray rounded cards (irminsul mobile)
+@Composable
+private fun IrmPanel(
+  title: String?,
+  modifier: Modifier = Modifier,
+  content: @Composable ColumnScope.() -> Unit
+) {
+  Surface(
+    shape = RoundedCornerShape(12.dp),
+    color = IrmPanelBg,
+    modifier = modifier
+      .fillMaxWidth()
+      .padding(horizontal = 10.dp, vertical = 6.dp)
+  ) {
+    Column {
+      if (title != null) {
+        Box(
+          modifier = Modifier
+            .fillMaxWidth()
+            .background(IrmPanelHeader)
+        ) {
+          Text(
+            text = title,
+            color = TextPrimary,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+          )
+        }
+        HorizontalDivider(color = IrmPanelDivider, thickness = 1.dp)
+      }
+      Column(modifier = Modifier.padding(12.dp)) {
+        content()
+      }
+    }
+  }
+}
 
 @Composable
 fun CharacterDetailScreen(
@@ -177,7 +237,17 @@ fun CharacterDetailScreen(
         bottom = 84.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
       )
     ) {
-      // irminsul.gg mobile order: stats -> ascension -> art/info -> talents -> passive -> constellation -> build
+      // irminsul.gg mobile order: top bar -> intro -> stats -> ascension -> dossier -> talents -> passive -> constellation -> build
+      item(key = "top_bar_first") {
+        DetailTopBar(
+          character = character,
+          onDismiss = onDismiss,
+          onFavoriteToggle = onFavoriteToggle
+        )
+      }
+      item(key = "intro_panel_first") {
+        DetailIntroPanel(character = character)
+      }
       item(key = "section_stats") {
         StatsTabContent(
           character = character,
@@ -192,16 +262,6 @@ fun CharacterDetailScreen(
         AscensionTabContent(character = character)
       }
 
-      // Hero portrait + name/chips (after ascension, like irminsul mobile)
-      item(key = "hero_header") {
-        DetailHeroHeader(
-          character = character,
-          profile = profile,
-          onDismiss = onDismiss,
-          onFavoriteToggle = onFavoriteToggle,
-          heroEntranceProgress = heroEntrance.value
-        )
-      }
       item(key = "section_about") {
         AboutSection(character = character, profile = profile)
       }
@@ -492,6 +552,91 @@ private fun DetailHeroHeader(
 }
 
 @Composable
+private fun DetailTopBar(
+  character: Character,
+  onDismiss: () -> Unit,
+  onFavoriteToggle: (Character) -> Unit,
+) {
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(horizontal = 10.dp, vertical = 4.dp),
+    horizontalArrangement = Arrangement.SpaceBetween,
+    verticalAlignment = Alignment.CenterVertically
+  ) {
+    IconButton(onClick = onDismiss, modifier = Modifier.testTag("detail_back_button")) {
+      Icon(
+        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+        contentDescription = "Back",
+        tint = TextPrimary
+      )
+    }
+    Row {
+      IconButton(
+        onClick = { onFavoriteToggle(character) },
+        modifier = Modifier.testTag("detail_favorite_button")
+      ) {
+        Icon(
+          imageVector = if (character.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+          contentDescription = "Favorite",
+          tint = if (character.isFavorite) Color(0xFFF43F5E) else TextPrimary
+        )
+      }
+      IconButton(onClick = onDismiss, modifier = Modifier.testTag("detail_close_button")) {
+        Icon(
+          imageVector = Icons.Default.Close,
+          contentDescription = "Close",
+          tint = TextPrimary
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun DetailIntroPanel(character: Character) {
+  IrmPanel(title = null) {
+    Row {
+      repeat(character.rarity) {
+        Icon(
+          imageVector = Icons.Filled.Star,
+          contentDescription = null,
+          tint = IrmGold,
+          modifier = Modifier.size(15.dp)
+        )
+      }
+    }
+    Spacer(modifier = Modifier.height(6.dp))
+    Text(
+      text = character.name,
+      color = TextPrimary,
+      fontSize = 24.sp,
+      fontWeight = FontWeight.Bold
+    )
+    Text(
+      text = character.title,
+      color = IrmSub,
+      fontSize = 13.sp,
+      fontWeight = FontWeight.Bold,
+      fontStyle = FontStyle.Italic
+    )
+    Spacer(modifier = Modifier.height(10.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      BadgePill(text = character.element.displayName, color = character.element.color)
+      BadgePill(text = character.weapon.displayName, color = Color(0xFFA6A6B0))
+      BadgePill(text = character.role, color = IrmGold)
+    }
+    Spacer(modifier = Modifier.height(12.dp))
+    Text(
+      text = character.description,
+      color = IrmSub,
+      fontSize = 13.sp,
+      lineHeight = 19.sp
+    )
+  }
+}
+
+@Composable
 private fun StatsTabContent(
   character: Character,
   selectedLevel: Int,
@@ -504,57 +649,43 @@ private fun StatsTabContent(
     CharacterDetailProvider.getProfile(character)
   }
 
-  Column(
-    modifier = Modifier
-      .fillMaxWidth()
-      .padding(horizontal = 16.dp, vertical = 8.dp)
-  ) {
-    IrmSectionHeader("Stats")
-    Spacer(modifier = Modifier.height(10.dp))
-    Text(
-      text = "Lv. $selectedLevel",
-      color = TextPrimary,
-      fontSize = 12.sp,
-      fontWeight = FontWeight.Medium
-    )
-    Spacer(modifier = Modifier.height(8.dp))
-
-    // Level selector (irminsul slider adapted to mobile chips)
-    val levels = listOf(1, 20, 40, 60, 70, 80, 90)
-    LazyRow(
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
+  IrmPanel(title = "Stats") {
+    // Level slider on the same row as the label (irminsul mobile)
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
       modifier = Modifier.fillMaxWidth()
     ) {
-      items(levels) { lvl ->
-        val isSelected = selectedLevel == lvl
-        Box(
-          modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (isSelected) IrmGold else IrmCardInner)
-            .clickable { onLevelSelect(lvl) }
-            .padding(horizontal = 14.dp, vertical = 7.dp)
-            .testTag("level_chip_$lvl"),
-          contentAlignment = Alignment.Center
-        ) {
-          Text(
-            text = "Lv. $lvl",
-            color = if (isSelected) Color(0xFF141414) else IrmSub,
-            fontSize = 12.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-          )
-        }
-      }
+      Text(
+        text = "Lv. $selectedLevel",
+        color = TextPrimary,
+        fontSize = 12.5.sp,
+        fontWeight = FontWeight.Bold
+      )
+      Spacer(modifier = Modifier.width(14.dp))
+      Slider(
+        value = selectedLevel.toFloat(),
+        onValueChange = { onLevelSelect(it.roundToInt().coerceIn(1, 90)) },
+        valueRange = 1f..90f,
+        modifier = Modifier
+          .weight(1f)
+          .testTag("level_slider"),
+        colors = SliderDefaults.colors(
+          thumbColor = IrmGold,
+          activeTrackColor = IrmGold,
+          inactiveTrackColor = IrmPanelDivider
+        )
+      )
     }
 
-    Spacer(modifier = Modifier.height(14.dp))
+    Spacer(modifier = Modifier.height(10.dp))
 
-    // Stat rows (irminsul table style: icon + label left, value right)
-    Card(
-      modifier = Modifier.fillMaxWidth(),
-      shape = RoundedCornerShape(4.dp),
-      colors = CardDefaults.cardColors(containerColor = IrmCardInner)
+    // Stat table (irminsul mobile: 5 rows with icons)
+    Surface(
+      shape = RoundedCornerShape(8.dp),
+      color = IrmPanelCard,
+      modifier = Modifier.fillMaxWidth()
     ) {
-      Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+      Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
         IrmStatRow(Icons.Filled.Favorite, "Base HP", stats["Base HP"] ?: "${character.baseHp}")
         IrmRowDivider()
         IrmStatRow(Icons.Default.Bolt, "Base ATK", stats["Base ATK"] ?: "${character.baseAtk}")
@@ -564,17 +695,6 @@ private fun StatsTabContent(
         IrmStatRow(Icons.Filled.Star, "CRIT Rate", stats["CRIT Rate"] ?: "5.0%")
         IrmRowDivider()
         IrmStatRow(Icons.Default.AutoAwesome, "CRIT DMG", stats["CRIT DMG"] ?: "50.0%")
-        IrmRowDivider()
-        IrmStatRow(Icons.Default.Timer, "Energy Recharge", stats["Energy Recharge"] ?: "100.0%")
-        IrmRowDivider()
-        IrmStatRow(Icons.Default.Groups, "Elemental Mastery", stats["Elemental Mastery"] ?: "0")
-        IrmRowDivider()
-        IrmStatRow(
-          Icons.Default.MilitaryTech,
-          "${profile.ascensionStatName} (Ascension)",
-          if (selectedLevel >= 60) (stats["Ascension Stat"] ?: profile.ascensionStatValue) else "Unlocks at Lv. 60",
-          valueColor = if (selectedLevel >= 60) character.element.color else IrmSub
-        )
       }
     }
   }
@@ -582,84 +702,90 @@ private fun StatsTabContent(
 
 @Composable
 private fun AscensionTabContent(character: Character) {
-  val extras = remember(character.id) { CharacterDetailProvider.getExtras(character) }
-  Column(
-    modifier = Modifier
-      .fillMaxWidth()
-      .padding(horizontal = 16.dp, vertical = 8.dp)
-  ) {
-    Spacer(modifier = Modifier.height(20.dp))
+  val phases = remember(character.id) { CharacterDetailProvider.ascensionPhasesFor(character) }
+  var selectedPhase by remember { mutableIntStateOf(0) } // 0 = totals
+  // Placeholder item icons cropped from the user's own irminsul capture
+  val ascIcons = listOf(
+    R.drawable.ic_mock_asc_0, R.drawable.ic_mock_asc_1, R.drawable.ic_mock_asc_2,
+    R.drawable.ic_mock_asc_3, R.drawable.ic_mock_asc_4, R.drawable.ic_mock_asc_5,
+    R.drawable.ic_mock_asc_6, R.drawable.ic_mock_asc_7, R.drawable.ic_mock_asc_8,
+    R.drawable.ic_mock_asc_9
+  )
 
-    // Ascension section (irminsul: material total chips + phase selector)
-    IrmSectionHeader("Ascension")
-    Spacer(modifier = Modifier.height(10.dp))
-
-    val commonBase = extras.commonDrop.replace(Regex("s$"), "")
-    val phases = remember(character.id) { CharacterDetailProvider.ascensionPhasesFor(character) }
-    var selectedPhase by remember { mutableIntStateOf(0) } // 0 = totals
-    val totalChips = listOf(
-      "420,000 Mora",
-      "168x ${extras.localSpecialty}",
-      "46x ${extras.bossDrop}",
-      "18x ${extras.commonDrop}",
-      "30x ${commonBase} II",
-      "36x ${commonBase} III"
-    )
-    val phaseChips = if (selectedPhase == 0) {
-      totalChips
-    } else {
-      val phase = phases[selectedPhase - 1]
-      listOf("${phase.mora} Mora") + phase.materials
-    }
-
-    // Material chips (irminsul: dark chips, white bold counts)
-    LazyRow(
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
-      modifier = Modifier.fillMaxWidth()
-    ) {
-      items(phaseChips) { chip ->
-        Box(
-          modifier = Modifier
-            .clip(RoundedCornerShape(4.dp))
-            .background(IrmCardInner)
-            .padding(horizontal = 10.dp, vertical = 8.dp)
-        ) {
-          Text(
-            text = chip,
-            color = TextPrimary,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold
-          )
+  IrmPanel(title = "Ascension") {
+    val gridItems: List<String> = if (selectedPhase == 0) {
+      // Totals across all phases (irminsul mobile: mora + gems + boss + specialty + commons)
+      val totals = linkedMapOf("Mora" to 420000)
+      phases.forEach { p ->
+        p.materials.forEach { m ->
+          val n = m.substringBefore("x ").toIntOrNull() ?: 0
+          val name = m.substringAfter("x ")
+          totals[name] = (totals[name] ?: 0) + n
         }
       }
+      totals.map { (matName, n) -> if (matName == "Mora") "%,d".format(n) else "$n" }
+    } else {
+      val phase = phases[selectedPhase - 1]
+      listOf(phase.mora) + phase.materials.map { it.substringBefore("x ") }
+    }
+    gridItems.chunked(5).forEachIndexed { rowIdx, rowItems ->
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth()
+      ) {
+        rowItems.forEachIndexed { colIdx, count ->
+          val gidx = rowIdx * 5 + colIdx
+          Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.weight(1f)
+          ) {
+            Image(
+              painter = painterResource(ascIcons[gidx % ascIcons.size]),
+              contentDescription = null,
+              contentScale = ContentScale.Crop,
+              modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(4.dp))
+            )
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+              text = count,
+              color = TextPrimary,
+              fontSize = 11.sp,
+              fontWeight = FontWeight.Bold,
+              maxLines = 1
+            )
+          }
+        }
+        repeat(5 - rowItems.size) { Spacer(modifier = Modifier.weight(1f)) }
+      }
+      Spacer(modifier = Modifier.height(8.dp))
     }
 
-    Spacer(modifier = Modifier.height(12.dp))
+    Spacer(modifier = Modifier.height(4.dp))
 
-    // Phase selector (irminsul phase levels 20..90 + totals)
-    val phaseLabels = listOf("Total", "20", "40", "50", "60", "70", "80")
-    LazyRow(
-      horizontalArrangement = Arrangement.spacedBy(6.dp),
-      modifier = Modifier.fillMaxWidth()
+    // Phase slider (irminsul mobile: gold slider with phase ticks)
+    Slider(
+      value = selectedPhase.toFloat(),
+      onValueChange = { selectedPhase = it.roundToInt().coerceIn(0, 6) },
+      valueRange = 0f..6f,
+      steps = 5,
+      modifier = Modifier
+        .fillMaxWidth()
+        .testTag("ascension_phase_slider"),
+      colors = SliderDefaults.colors(
+        thumbColor = IrmGold,
+        activeTrackColor = IrmGold,
+        inactiveTrackColor = IrmPanelDivider
+      )
+    )
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween
     ) {
-      items(phaseLabels.size) { idx ->
-        val isSelected = selectedPhase == idx
-        Box(
-          modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (isSelected) IrmGold else IrmCardInner)
-            .clickable { selectedPhase = idx }
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-            .testTag("asc_phase_chip_$idx"),
-          contentAlignment = Alignment.Center
-        ) {
-          Text(
-            text = phaseLabels[idx],
-            color = if (isSelected) Color(0xFF141414) else IrmSub,
-            fontSize = 12.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-          )
-        }
+      listOf("20", "40", "50", "60", "70", "80", "90").forEach {
+        Text(text = it, color = IrmSub, fontSize = 10.sp)
       }
     }
   }
@@ -744,21 +870,20 @@ private fun TalentsTabContent(
   talents: List<TalentInfo>,
   elementColor: Color,
 ) {
-  Column(
-    modifier = Modifier
-      .fillMaxWidth()
-      .padding(horizontal = 16.dp, vertical = 8.dp)
-  ) {
-    val combatTalents = talents.filter {
-      it.type in listOf(TalentType.NORMAL_ATTACK, TalentType.ELEMENTAL_SKILL, TalentType.ELEMENTAL_BURST)
-    }
-    val passiveTalents = talents.filter {
-      it.type in listOf(TalentType.PASSIVE_1, TalentType.PASSIVE_2, TalentType.PASSIVE_UTILITY)
-    }
+  val combatTalents = talents.filter {
+    it.type in listOf(TalentType.NORMAL_ATTACK, TalentType.ELEMENTAL_SKILL, TalentType.ELEMENTAL_BURST)
+  }
+  val passiveTalents = talents.filter {
+    it.type in listOf(TalentType.PASSIVE_1, TalentType.PASSIVE_2, TalentType.PASSIVE_UTILITY)
+  }
+  // Placeholder talent/passive icons cropped from the user's own irminsul capture
+  val talentIcons = listOf(R.drawable.ic_mock_talent_0, R.drawable.ic_mock_talent_1, R.drawable.ic_mock_talent_2)
+  val passiveIcons = listOf(
+    R.drawable.ic_mock_passive_1, R.drawable.ic_mock_passive_2,
+    R.drawable.ic_mock_passive_3, R.drawable.ic_mock_passive_4
+  )
 
-    IrmSectionHeader("Combat Talents")
-    Spacer(modifier = Modifier.height(10.dp))
-
+  IrmPanel(title = "Combat Talents") {
     val extras = remember(character.id) { CharacterDetailProvider.getExtras(character) }
     val naWeaponRows = when (character.weapon) {
       WeaponType.SWORD -> listOf("Charged Attack DMG: 2x 80.4% ATK", "Plunging Attack DMG: 63.9% ATK")
@@ -767,135 +892,66 @@ private fun TalentsTabContent(
       WeaponType.BOW -> listOf("Charged Attack DMG: 124.0% ATK aimed", "Plunging Attack DMG: 56.8% ATK")
       WeaponType.CATALYST -> listOf("Charged Attack DMG: 147.2% ATK", "Plunging Attack DMG: 56.8% ATK")
     }
-    // irminsul mobile: selector row + one talent shown at a time (icons replaced by text chips)
+    // irminsul mobile: round gold-ringed icon selector, one talent shown at a time
     if (combatTalents.isNotEmpty()) {
       var selectedTalentIdx by remember { mutableIntStateOf(0) }
       Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         modifier = Modifier.fillMaxWidth()
       ) {
         combatTalents.forEachIndexed { idx, t ->
           val isSel = idx == selectedTalentIdx
-          Box(
+          Image(
+            painter = painterResource(talentIcons[idx % talentIcons.size]),
+            contentDescription = t.type.label,
+            contentScale = ContentScale.Crop,
             modifier = Modifier
-              .clip(RoundedCornerShape(20.dp))
-              .background(if (isSel) IrmGold else IrmCardInner)
+              .size(48.dp)
+              .clip(CircleShape)
+              .border(
+                width = if (isSel) 2.5.dp else 1.5.dp,
+                color = if (isSel) IrmGold else IrmGold.copy(alpha = 0.55f),
+                shape = CircleShape
+              )
               .clickable { selectedTalentIdx = idx }
-              .padding(horizontal = 14.dp, vertical = 8.dp)
-              .testTag("talent_selector_$idx"),
-            contentAlignment = Alignment.Center
-          ) {
-            Text(
-              text = t.type.label,
-              color = if (isSel) Color(0xFF141414) else IrmSub,
-              fontSize = 12.sp,
-              fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium
-            )
-          }
+              .testTag("talent_selector_$idx")
+          )
         }
       }
-      Spacer(modifier = Modifier.height(12.dp))
+      Spacer(modifier = Modifier.height(14.dp))
       val talent = combatTalents[selectedTalentIdx]
       val rows = (extras.talentScaling.getOrNull(selectedTalentIdx)?.split("; ") ?: emptyList()) +
         (if (selectedTalentIdx == 0) naWeaponRows else emptyList())
       TalentCard(
+        character = character,
         talent = talent,
         elementColor = elementColor,
-        scalingRows = rows
+        scalingRows = rows,
+        iconRes = talentIcons[selectedTalentIdx % talentIcons.size]
       )
     }
+  }
 
-    Spacer(modifier = Modifier.height(10.dp))
-
-    IrmSectionHeader("Passive Talents")
-    Spacer(modifier = Modifier.height(10.dp))
-
-    passiveTalents.forEach { talent ->
-      TalentCard(talent = talent, elementColor = elementColor)
-      Spacer(modifier = Modifier.height(10.dp))
-    }
-
-    Spacer(modifier = Modifier.height(10.dp))
-
-    // Talent level-up cost (1 -> 10, irminsul-style with level selector)
-    var talentLevel by remember { mutableIntStateOf(10) }
-    val cost = remember(character.id, talentLevel) { CharacterDetailProvider.talentCostAtLevel(character, talentLevel) }
-    IrmSectionHeader("Level Up Cost")
-    Spacer(modifier = Modifier.height(4.dp))
-    Text(
-      text = "Per combat talent, cumulative from Lv. 1",
-      color = IrmSub,
-      fontSize = 11.5.sp
-    )
-    Spacer(modifier = Modifier.height(8.dp))
-    LazyRow(
-      horizontalArrangement = Arrangement.spacedBy(6.dp),
-      modifier = Modifier.fillMaxWidth()
-    ) {
-      items((1..10).toList()) { lvl ->
-        val isSelected = talentLevel == lvl
-        Box(
-          modifier = Modifier
-            .clip(RoundedCornerShape(9.dp))
-            .background(if (isSelected) IrmGold else IrmCardInner)
-            .clickable { talentLevel = lvl }
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-            .testTag("talent_level_chip_$lvl"),
-          contentAlignment = Alignment.Center
-        ) {
-          Text(
-            text = "$lvl",
-            color = if (isSelected) Color(0xFF141414) else IrmSub,
-            fontSize = 12.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-          )
-        }
-      }
-    }
-    Spacer(modifier = Modifier.height(10.dp))
-    Card(
-      modifier = Modifier.fillMaxWidth(),
-      shape = RoundedCornerShape(8.dp),
-      colors = CardDefaults.cardColors(containerColor = IrmCard)
-    ) {
-      Column(modifier = Modifier.padding(14.dp)) {
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.CenterVertically
-        ) {
-          Text(
-            text = "Total to Lv. $talentLevel",
-            color = TextPrimary,
-            fontSize = 12.5.sp,
-            fontWeight = FontWeight.SemiBold
-          )
-          Text(
-            text = "${cost.mora} Mora",
-            color = IrmGold,
-            fontSize = 11.5.sp,
-            fontWeight = FontWeight.Bold
-          )
-        }
-        Spacer(modifier = Modifier.height(6.dp))
-        cost.materials.forEach { mat ->
-          Text(
-            text = mat,
-            color = TextSecondary,
-            fontSize = 11.5.sp,
-            lineHeight = 16.sp
-          )
-        }
-      }
+  IrmPanel(title = "Passive Talents") {
+    passiveTalents.forEachIndexed { idx, talent ->
+      TalentCard(
+        character = character,
+        talent = talent,
+        elementColor = elementColor,
+        iconRes = passiveIcons[idx % passiveIcons.size]
+      )
+      if (idx < passiveTalents.size - 1) Spacer(modifier = Modifier.height(10.dp))
     }
   }
 }
 
 @Composable
 private fun TalentCard(
+  character: Character,
   talent: TalentInfo,
   elementColor: Color,
   scalingRows: List<String> = emptyList(),
+  iconRes: Int = R.drawable.ic_mock_talent_0,
 ) {
   val isPassive = talent.type in listOf(TalentType.PASSIVE_1, TalentType.PASSIVE_2, TalentType.PASSIVE_UTILITY)
   Column(
@@ -904,154 +960,298 @@ private fun TalentCard(
       .testTag("talent_card_${talent.name.lowercase().replace(" ", "_")}")
   ) {
     if (!isPassive) {
-      // irminsul: gold type label above the talent name
+      // irminsul: gold type label above the talent card
       Text(
         text = talent.type.label,
         color = IrmGoldSoft,
         fontSize = 13.sp,
         fontWeight = FontWeight.Bold
       )
-      Spacer(modifier = Modifier.height(2.dp))
-    }
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.SpaceBetween,
-      verticalAlignment = Alignment.CenterVertically
-    ) {
-      Text(
-        text = talent.name,
-        color = TextPrimary,
-        fontSize = 16.sp,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.weight(1f)
-      )
-      Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        talent.cooldown?.let { cd ->
-          Surface(
-            shape = RoundedCornerShape(6.dp),
-            color = IrmCardInner
-          ) {
-            Row(
-              verticalAlignment = Alignment.CenterVertically,
-              modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-            ) {
-              Icon(
-                imageVector = Icons.Default.Timer,
-                contentDescription = null,
-                tint = IrmSub,
-                modifier = Modifier.size(11.dp)
-              )
-              Spacer(modifier = Modifier.width(3.dp))
-              Text(text = cd, color = IrmSub, fontSize = 10.sp)
-            }
-          }
-        }
-
-        talent.energyCost?.let { cost ->
-          Surface(
-            shape = RoundedCornerShape(6.dp),
-            color = IrmCardInner
-          ) {
-            Row(
-              verticalAlignment = Alignment.CenterVertically,
-              modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-            ) {
-              Icon(
-                imageVector = Icons.Default.Bolt,
-                contentDescription = null,
-                tint = elementColor,
-                modifier = Modifier.size(11.dp)
-              )
-              Spacer(modifier = Modifier.width(3.dp))
-              Text(text = "$cost Energy", color = elementColor, fontSize = 10.sp)
-            }
-          }
-        }
-      }
-    }
-    if (isPassive) {
-      Spacer(modifier = Modifier.height(2.dp))
-      Text(
-        text = talent.type.label,
-        color = IrmGoldSoft,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Bold
-      )
+      Spacer(modifier = Modifier.height(4.dp))
     }
 
-    Spacer(modifier = Modifier.height(8.dp))
-
-    // Description card (irminsul: #1E1E1E, 8px radius, 16px padding)
+    // Card (irminsul mobile: round gold-ringed icon + name + description)
     Surface(
       shape = RoundedCornerShape(8.dp),
-      color = IrmCard,
+      color = IrmPanelCard,
       modifier = Modifier.fillMaxWidth()
     ) {
-      Text(
-        text = talent.description,
-        color = IrmSub,
-        fontSize = 13.sp,
-        lineHeight = 21.sp,
-        modifier = Modifier.padding(16.dp)
-      )
-    }
-
-    if (scalingRows.isNotEmpty()) {
-      Spacer(modifier = Modifier.height(12.dp))
-
-      // Scaling table (irminsul: #101010, 4px radius, white bold rows)
-      Surface(
-        shape = RoundedCornerShape(4.dp),
-        color = IrmCardInner,
-        modifier = Modifier.fillMaxWidth()
-      ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-          ) {
+      Column(modifier = Modifier.padding(16.dp)) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          modifier = Modifier.fillMaxWidth()
+        ) {
+          Image(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+              .size(44.dp)
+              .clip(CircleShape)
+              .border(2.dp, IrmGold, CircleShape)
+          )
+          Spacer(modifier = Modifier.width(12.dp))
+          Column(modifier = Modifier.weight(1f)) {
             Text(
-              text = "Skill Scaling",
+              text = talent.name,
               color = TextPrimary,
-              fontSize = 13.sp,
+              fontSize = 16.sp,
               fontWeight = FontWeight.Bold
             )
-            Text(
-              text = "Lv. 10",
-              color = IrmGold,
-              fontSize = 13.sp,
-              fontWeight = FontWeight.Bold
-            )
-          }
-          Spacer(modifier = Modifier.height(8.dp))
-          scalingRows.forEachIndexed { index, row ->
-            val label = row.substringBefore(": ")
-            val value = row.substringAfter(": ", "")
-            if (index > 0) {
-              HorizontalDivider(color = IrmDivider, modifier = Modifier.padding(vertical = 6.dp))
-            }
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+            if (isPassive) {
+              Spacer(modifier = Modifier.height(2.dp))
               Text(
-                text = label,
-                color = TextPrimary,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f)
-              )
-              Text(
-                text = value,
-                color = TextPrimary,
+                text = talent.type.label,
+                color = IrmGoldSoft,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold
               )
             }
           }
+          Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            talent.cooldown?.let { cd ->
+              Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = IrmCardInner
+              ) {
+                Row(
+                  verticalAlignment = Alignment.CenterVertically,
+                  modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                  Icon(
+                    imageVector = Icons.Default.Timer,
+                    contentDescription = null,
+                    tint = IrmSub,
+                    modifier = Modifier.size(11.dp)
+                  )
+                  Spacer(modifier = Modifier.width(3.dp))
+                  Text(text = cd, color = IrmSub, fontSize = 10.sp)
+                }
+              }
+            }
+            talent.energyCost?.let { cost ->
+              Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = IrmCardInner
+              ) {
+                Row(
+                  verticalAlignment = Alignment.CenterVertically,
+                  modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                  Icon(
+                    imageVector = Icons.Default.Bolt,
+                    contentDescription = null,
+                    tint = elementColor,
+                    modifier = Modifier.size(11.dp)
+                  )
+                  Spacer(modifier = Modifier.width(3.dp))
+                  Text(text = "$cost Energy", color = elementColor, fontSize = 10.sp)
+                }
+              }
+            }
+          }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        if (talent.type == TalentType.NORMAL_ATTACK) {
+          // irminsul mobile: NA description split into gold sub-headed blocks
+          val sentences = talent.description.split(". ").map { it.trimEnd('.') }.filter { it.isNotBlank() }
+          val subBlocks = listOf(
+            "Normal Attack" to (sentences.getOrNull(0) ?: talent.description),
+            "Charged Attack" to (sentences.getOrNull(1) ?: sentences.getOrNull(0) ?: talent.description),
+            "Plunging Attack" to "Plunges from mid-air to strike the ground below, damaging opponents along the path and dealing AoE DMG upon impact"
+          )
+          subBlocks.forEachIndexed { idx, (sub, body) ->
+            if (idx > 0) Spacer(modifier = Modifier.height(10.dp))
+            Text(
+              text = sub,
+              color = TextPrimary,
+              fontSize = 12.5.sp,
+              fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+              text = body,
+              color = IrmSub,
+              fontSize = 13.sp,
+              lineHeight = 20.sp
+            )
+          }
+        } else {
+          Text(
+            text = talent.description,
+            color = IrmSub,
+            fontSize = 13.sp,
+            lineHeight = 21.sp
+          )
         }
       }
     }
+
+    if (!isPassive) {
+      // Expandable rows (irminsul mobile: collapsed rows with chevrons)
+      var scalingOpen by rememberSaveable { mutableStateOf(false) }
+      var costOpen by rememberSaveable { mutableStateOf(false) }
+      var talentLevel by rememberSaveable { mutableIntStateOf(10) }
+
+      if (scalingRows.isNotEmpty()) {
+        Spacer(modifier = Modifier.height(10.dp))
+        ExpandableRow(
+          label = "Skill Scaling",
+          expanded = scalingOpen,
+          accent = IrmGold,
+          onToggle = { scalingOpen = !scalingOpen },
+          testTag = "talent_scaling_toggle"
+        )
+        if (scalingOpen) {
+          Spacer(modifier = Modifier.height(8.dp))
+          Surface(
+            shape = RoundedCornerShape(8.dp),
+            color = IrmPanelCard,
+            modifier = Modifier.fillMaxWidth()
+          ) {
+            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+              scalingRows.forEachIndexed { index, row ->
+                val label = row.substringBefore(": ")
+                val value = row.substringAfter(": ", "")
+                if (index > 0) {
+                  HorizontalDivider(color = IrmDivider, modifier = Modifier.padding(vertical = 6.dp))
+                }
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                  Text(
+                    text = label,
+                    color = TextPrimary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                  )
+                  Text(
+                    text = value,
+                    color = TextPrimary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                  )
+                }
+              }
+            }
+          }
+        }
+      }
+
+      Spacer(modifier = Modifier.height(10.dp))
+      ExpandableRow(
+        label = "Level Up Cost",
+        expanded = costOpen,
+        accent = IrmGold,
+        onToggle = { costOpen = !costOpen },
+        testTag = "talent_cost_toggle"
+      )
+      if (costOpen) {
+        val cost = remember(character.id, talentLevel) {
+          CharacterDetailProvider.talentCostAtLevel(character, talentLevel)
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+          modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+        ) {
+          (1..10).forEach { lvl ->
+            val isSelected = talentLevel == lvl
+            Box(
+              modifier = Modifier
+                .clip(RoundedCornerShape(9.dp))
+                .background(if (isSelected) IrmGold else IrmCardInner)
+                .clickable { talentLevel = lvl }
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .testTag("talent_level_chip_$lvl"),
+              contentAlignment = Alignment.Center
+            ) {
+              Text(
+                text = "$lvl",
+                color = if (isSelected) Color(0xFF141414) else IrmSub,
+                fontSize = 12.sp,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+              )
+            }
+          }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Surface(
+          shape = RoundedCornerShape(8.dp),
+          color = IrmPanelCard,
+          modifier = Modifier.fillMaxWidth()
+        ) {
+          Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              Text(
+                text = "Total to Lv. $talentLevel",
+                color = TextPrimary,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.SemiBold
+              )
+              Text(
+                text = "${cost.mora} Mora",
+                color = IrmGold,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Bold
+              )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            cost.materials.forEach { mat ->
+              Text(
+                text = mat,
+                color = TextSecondary,
+                fontSize = 11.5.sp,
+                lineHeight = 16.sp
+              )
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun ExpandableRow(
+  label: String,
+  expanded: Boolean,
+  accent: Color,
+  onToggle: () -> Unit,
+  testTag: String,
+) {
+  Row(
+    verticalAlignment = Alignment.CenterVertically,
+    modifier = Modifier
+      .fillMaxWidth()
+      .clip(RoundedCornerShape(8.dp))
+      .clickable(onClick = onToggle)
+      .padding(horizontal = 4.dp, vertical = 10.dp)
+      .testTag(testTag)
+  ) {
+    Icon(
+      imageVector = if (expanded) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowRight,
+      contentDescription = if (expanded) "Collapse" else "Expand",
+      tint = accent,
+      modifier = Modifier.size(20.dp)
+    )
+    Spacer(modifier = Modifier.width(6.dp))
+    Text(
+      text = label,
+      color = TextPrimary,
+      fontSize = 13.sp,
+      fontWeight = FontWeight.Bold
+    )
   }
 }
 
@@ -1064,38 +1264,21 @@ private fun ConstellationTabContent(
   constellations: List<ConstellationNode>,
   elementColor: Color,
 ) {
-  val subtleHaptics = rememberSubtleHaptics()
-  var activeNodes by remember { mutableIntStateOf(6) }
+  // Placeholder constellation icons cropped from the user's own irminsul capture
+  val consIcons = listOf(
+    R.drawable.ic_mock_cons_1, R.drawable.ic_mock_cons_2, R.drawable.ic_mock_cons_3,
+    R.drawable.ic_mock_cons_4, R.drawable.ic_mock_cons_5, R.drawable.ic_mock_cons_6
+  )
 
-  Column(
-    modifier = Modifier
-      .fillMaxWidth()
-      .padding(horizontal = 16.dp, vertical = 8.dp)
-  ) {
-    IrmSectionHeader("Constellation")
-    Spacer(modifier = Modifier.height(2.dp))
-    Text(
-      text = character.constellation,
-      color = IrmSub,
-      fontSize = 12.sp
-    )
-    Spacer(modifier = Modifier.height(10.dp))
-
-    constellations.forEach { node ->
-      val isUnlocked = node.level <= activeNodes
-      Card(
+  IrmPanel(title = "Constellation") {
+    constellations.forEachIndexed { idx, node ->
+      Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = IrmPanelCard,
         modifier = Modifier
           .fillMaxWidth()
           .padding(vertical = 4.dp)
-          .clickable {
-            subtleHaptics.performToggle()
-            activeNodes = if (activeNodes == node.level) node.level - 1 else node.level
-          }
-          .testTag("constellation_node_${node.level}"),
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(
-          containerColor = if (isUnlocked) IrmCard else IrmCardInner
-        )
+          .testTag("constellation_node_${node.level}")
       ) {
         Row(
           modifier = Modifier
@@ -1103,51 +1286,31 @@ private fun ConstellationTabContent(
             .padding(16.dp),
           verticalAlignment = Alignment.Top
         ) {
-          // Gold circle badge (irminsul: gold-bordered circular icon)
-          Box(
+          Image(
+            painter = painterResource(consIcons[idx % consIcons.size]),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
             modifier = Modifier
-              .size(40.dp)
+              .size(44.dp)
               .clip(CircleShape)
-              .background(IrmCardInner)
-              .border(
-                2.dp,
-                if (isUnlocked) IrmGold else IrmDivider,
-                CircleShape
-              ),
-            contentAlignment = Alignment.Center
-          ) {
-            Text(
-              text = "C${node.level}",
-              color = if (isUnlocked) IrmGold else IrmSub,
-              fontSize = 13.sp,
-              fontWeight = FontWeight.Bold
-            )
-          }
+              .border(2.dp, IrmGold, CircleShape)
+          )
 
-          Spacer(modifier = Modifier.width(12.dp))
+          Spacer(modifier = Modifier.width(14.dp))
 
           Column(modifier = Modifier.weight(1f)) {
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.CenterVertically
-            ) {
-              Text(
-                text = node.name,
-                color = if (isUnlocked) TextPrimary else TextSecondary,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold
-              )
-
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
+            Text(
+              text = "${node.level}. ${node.name}",
+              color = TextPrimary,
+              fontSize = 15.sp,
+              fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
               text = node.description,
-              color = if (isUnlocked) TextSecondary else TextMuted,
-              fontSize = 12.sp,
-              lineHeight = 17.sp
+              color = TextSecondary,
+              fontSize = 12.5.sp,
+              lineHeight = 18.sp
             )
           }
         }
@@ -1165,53 +1328,45 @@ private fun AboutSection(
   profile: com.example.model.CharacterExtendedProfile,
 ) {
   val extras = remember(character.id) { CharacterDetailProvider.getExtras(character) }
-  Column(
+
+  // Dossier (irminsul mobile: label left, value right, dark card)
+  val dossierRows = listOf(
+    "Constellation" to character.constellation,
+    "Nation" to extras.nation,
+    "Birthday" to profile.birthday,
+    "Release" to extras.releaseDate,
+    "Voice Actor (EN)" to extras.voiceActorEn,
+    "Voice Actor (JP)" to extras.voiceActorJp
+  )
+  Surface(
+    shape = RoundedCornerShape(12.dp),
+    color = IrmPanelHeader,
     modifier = Modifier
       .fillMaxWidth()
-      .padding(horizontal = 16.dp, vertical = 8.dp)
+      .padding(horizontal = 10.dp, vertical = 6.dp)
   ) {
-    // Description (irminsul: plain text under the header chips)
-    Text(
-      text = character.description,
-      color = IrmSub,
-      fontSize = 13.sp,
-      lineHeight = 19.sp
-    )
-
-    Spacer(modifier = Modifier.height(14.dp))
-
-    // Dossier (irminsul info panel: label above value, plain block, no card)
-    val dossierRows = listOf(
-      "Constellation" to character.constellation,
-      "Nation" to extras.nation,
-      "Birthday" to profile.birthday,
-      "Release" to extras.releaseDate,
-      "Voice Actor (EN)" to extras.voiceActorEn,
-      "Voice Actor (JP)" to extras.voiceActorJp,
-      "Affiliation" to profile.affiliation,
-      "Signature Dish" to profile.specialDish,
-      "Weapon" to character.weapon.displayName
-    )
-    dossierRows.chunked(2).forEach { pair ->
-      Row(modifier = Modifier.fillMaxWidth()) {
-        pair.forEach { (label, value) ->
-          Column(modifier = Modifier.weight(1f).padding(end = 10.dp, bottom = 12.dp)) {
-            Text(
-              text = label,
-              color = IrmSub,
-              fontSize = 11.sp,
-              fontWeight = FontWeight.Medium
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-              text = value,
-              color = TextPrimary,
-              fontSize = 13.sp,
-              fontWeight = FontWeight.Bold
-            )
-          }
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+      dossierRows.forEach { (label, value) ->
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 7.dp),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          Text(
+            text = label,
+            color = IrmSub,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Medium
+          )
+          Text(
+            text = value,
+            color = TextPrimary,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Bold
+          )
         }
-        if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
       }
     }
   }
