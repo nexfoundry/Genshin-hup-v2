@@ -53,6 +53,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FitnessCenter
@@ -97,6 +98,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.Character
 import com.example.model.CharacterDetailProvider
+import com.example.model.BuildRecommendationProvider
+import com.example.model.SampleWeapons
 import com.example.model.ConstellationNode
 import com.example.model.TalentInfo
 import com.example.util.rememberSubtleHaptics
@@ -118,6 +121,7 @@ enum class DetailTab(val label: String, val icon: ImageVector) {
   TALENTS("Talents", Icons.Default.Bolt),
   CONSTELLATION("Constellation", Icons.Default.AutoAwesome),
   OVERVIEW("Overview", Icons.AutoMirrored.Filled.MenuBook),
+  BUILD("Build", Icons.Default.Build),
 }
 
 @Composable
@@ -248,6 +252,10 @@ fun CharacterDetailScreen(
             DetailTab.OVERVIEW -> OverviewTabContent(
               character = character,
               profile = profile
+            )
+            DetailTab.BUILD -> BuildTabContent(
+              character = character,
+              elementColor = character.element.color
             )
           }
         }
@@ -1273,6 +1281,91 @@ private fun OverviewTabContent(
           fontSize = 13.sp,
           lineHeight = 19.sp
         )
+      }
+    }
+  }
+}
+
+// -------------------------------------------------------------
+// TAB 5: BUILD (recommended weapons, artifacts and stat priority)
+// -------------------------------------------------------------
+
+@Composable
+private fun BuildTabContent(
+  character: Character,
+  elementColor: Color,
+) {
+  val build = remember(character.id) { BuildRecommendationProvider.getFor(character) }
+  val weaponsById = remember { SampleWeapons.list.associateBy { it.id } }
+  val artifactsById = remember { com.example.model.SampleArtifactSets.list.associateBy { it.id } }
+
+  Column(
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(horizontal = 16.dp, vertical = 8.dp)
+  ) {
+    // Recommended weapons
+    Text(
+      text = "RECOMMENDED WEAPONS",
+      color = TextMuted,
+      fontSize = 10.5.sp,
+      fontWeight = FontWeight.Bold,
+      letterSpacing = 0.8.sp
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+
+    weaponsById[build.bestWeaponId]?.let { weapon ->
+      BadgePill(text = "Best in Slot", color = elementColor)
+      Spacer(modifier = Modifier.height(6.dp))
+      WeaponCard(weapon = weapon, onClick = {})
+    }
+    Spacer(modifier = Modifier.height(8.dp))
+    weaponsById[build.altWeaponId]?.let { weapon ->
+      BadgePill(text = "Alternative", color = Color(0xFF38BDF8))
+      Spacer(modifier = Modifier.height(6.dp))
+      WeaponCard(weapon = weapon, onClick = {})
+    }
+
+    Spacer(modifier = Modifier.height(16.dp))
+
+    // Recommended artifact sets
+    Text(
+      text = "RECOMMENDED ARTIFACTS",
+      color = TextMuted,
+      fontSize = 10.5.sp,
+      fontWeight = FontWeight.Bold,
+      letterSpacing = 0.8.sp
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+
+    build.artifactSetIds.mapNotNull { artifactsById[it] }.forEachIndexed { index, set ->
+      if (index > 0) Spacer(modifier = Modifier.height(8.dp))
+      ArtifactSetCard(set = set, onClick = {})
+    }
+
+    Spacer(modifier = Modifier.height(16.dp))
+
+    // Stat priority
+    Card(
+      modifier = Modifier.fillMaxWidth(),
+      shape = RoundedCornerShape(14.dp),
+      colors = CardDefaults.cardColors(containerColor = CardNavy),
+      border = BorderStroke(1.dp, CardBorderNavy)
+    ) {
+      Column(modifier = Modifier.padding(14.dp)) {
+        Text(
+          text = "STAT PRIORITY",
+          color = TextMuted,
+          fontSize = 10.5.sp,
+          fontWeight = FontWeight.Bold,
+          letterSpacing = 0.8.sp
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        SecondaryStatRow("Sands", build.sandsStat)
+        HorizontalDivider(color = Color(0xFF161F40), modifier = Modifier.padding(vertical = 8.dp))
+        SecondaryStatRow("Goblet", build.gobletStat)
+        HorizontalDivider(color = Color(0xFF161F40), modifier = Modifier.padding(vertical = 8.dp))
+        SecondaryStatRow("Circlet", build.circletStat)
       }
     }
   }

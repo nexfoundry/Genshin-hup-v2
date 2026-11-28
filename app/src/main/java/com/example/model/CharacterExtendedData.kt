@@ -307,6 +307,214 @@ object CharacterDetailProvider {
         ConstellationNode(5, "Primordial Blaze", "Increases the Level of Awakening: Draconic Wrath by 3."),
         ConstellationNode(6, "Calamity of Dragonspine", "In Dragonfire state, all attacks ignore 35% Defense and deal +50% CRIT DMG.")
       )
+    ),
+
+    "nefer" to CharacterExtendedProfile(
+      baseDef = 745,
+      ascensionStatName = "Elemental Mastery",
+      ascensionStatValue = "+115",
+      affiliation = "Rainforest Canopy Archive",
+      birthday = "May 8",
+      specialDish = "Verdant Sap Nectar",
+      combatRoleSummary = "Elven Dendro enabler weaving primordial vines through trick arrows to seed reactions.",
+      talents = listOf(
+        TalentInfo("Canopy Bow Art", TalentType.NORMAL_ATTACK, "Looses up to 5 swift arrows. Charged shot plants a Seed of Verdure that sprouts a binding vine after a short delay."),
+        TalentInfo("Trickshot: Briar Bloom", TalentType.ELEMENTAL_SKILL, "Fires a ricocheting jade arrow that marks up to 3 opponents, causing Dendro thorns to erupt beneath each mark.", cooldown = "9.0s"),
+        TalentInfo("Primordial Rainforest", TalentType.ELEMENTAL_BURST, "Calls down a curtain of emerald arrows, growing a lush canopy field that continuously applies Dendro and boosts party Elemental Mastery.", cooldown = "15.0s", energyCost = 60),
+        TalentInfo("Scribe's Insight", TalentType.PASSIVE_1, "Triggering Bloom, Burning or Quicken increases Nefer's Elemental Mastery by 60 for 10s."),
+        TalentInfo("Verdant Pulse", TalentType.PASSIVE_2, "Opponents inside the Primordial Rainforest field have their Dendro RES reduced by 20%."),
+        TalentInfo("Canopy Forager", TalentType.PASSIVE_UTILITY, "Displays the location of nearby Dendroculi and regional plants on the mini-map.")
+      ),
+      constellations = listOf(
+        ConstellationNode(1, "Seed of Beginnings", "Trickshot: Briar Bloom marks 2 additional opponents."),
+        ConstellationNode(2, "Jade Canopy Veil", "Party members inside the burst field gain 80 Elemental Mastery."),
+        ConstellationNode(3, "Eternal Leaf", "Increases the Level of Primordial Rainforest by 3. Maximum upgrade level is 15."),
+        ConstellationNode(4, "Thorned Reprisal", "When a marked opponent is defeated, Nefer regenerates 6 Energy."),
+        ConstellationNode(5, "Archivist's Aim", "Increases the Level of Trickshot: Briar Bloom by 3. Maximum upgrade level is 15."),
+        ConstellationNode(6, "Folium Aeterna", "Charged shots against marked opponents trigger a Dendro nova dealing 280% of ATK.")
+      )
+    ),
+
+    "jahoda" to CharacterExtendedProfile(
+      baseDef = 720,
+      ascensionStatName = "Energy Recharge",
+      ascensionStatValue = "+32.0%",
+      affiliation = "Freelance Inventors' Guild",
+      birthday = "August 19",
+      specialDish = "Copper-Wire Cupcake",
+      combatRoleSummary = "Pint-sized inventor commanding floating dynamo orbs that catalyze Electro reactions.",
+      talents = listOf(
+        TalentInfo("Spanner Swipe", TalentType.NORMAL_ATTACK, "Swings an oversized wrench up to 4 times, each hit charged with static Electro."),
+        TalentInfo("Dynamo Orb Deploy", TalentType.ELEMENTAL_SKILL, "Launches a floating electro dynamo orb that zaps nearby opponents every 2s for 12s. Max 2 orbs active.", cooldown = "6.0s"),
+        TalentInfo("Megawatt Detonation", TalentType.ELEMENTAL_BURST, "Overloads all active dynamo orbs, detonating them in a chain of massive AoE Electro explosions.", cooldown = "14.0s", energyCost = 50),
+        TalentInfo("Overcharge Circuit", TalentType.PASSIVE_1, "Each active dynamo orb increases party Electro DMG by 8%."),
+        TalentInfo("Capacitor Bank", TalentType.PASSIVE_2, "Triggering an Electro reaction reduces Dynamo Orb Deploy's cooldown by 1s. Can occur every 3s."),
+        TalentInfo("Salvage Savant", TalentType.PASSIVE_UTILITY, "Has a 25% chance to recover materials when crafting gadgets and potions.")
+      ),
+      constellations = listOf(
+        ConstellationNode(1, "Spare Parts", "Max dynamo orbs increased to 3."),
+        ConstellationNode(2, "Conductive Genius", "Dynamo orb zaps chain to 1 additional opponent."),
+        ConstellationNode(3, "Tinkerer's Touch", "Increases the Level of Dynamo Orb Deploy by 3. Maximum upgrade level is 15."),
+        ConstellationNode(4, "Feedback Loop", "Megawatt Detonation refunds 2 Energy per orb detonated."),
+        ConstellationNode(5, "Master Blueprint", "Increases the Level of Megawatt Detonation by 3. Maximum upgrade level is 15."),
+        ConstellationNode(6, "Machina Fulgur", "After the burst, Jahoda's Normal Attacks are infused with Electro and spawn a mini orb on every 3rd hit.")
+      )
+    ),
+
+    "lan" to CharacterExtendedProfile(
+      baseDef = 790,
+      ascensionStatName = "Hydro DMG Bonus",
+      ascensionStatValue = "+28.8%",
+      affiliation = "Tidekeeper Pilgrimage",
+      birthday = "April 2",
+      specialDish = "Mistwater Noodle Soup",
+      combatRoleSummary = "Fluid Hydro sword-dancer applying cascading Wet fields with undertow slashes.",
+      talents = listOf(
+        TalentInfo("Cascade Bladeform", TalentType.NORMAL_ATTACK, "Flows through 5 water-mirroring slashes. Charged attack releases a crescent wave that pierces opponents."),
+        TalentInfo("Undertow Step", TalentType.ELEMENTAL_SKILL, "Dashes through enemies as a watery afterimage, dealing Hydro DMG and leaving a Tide Mark that explodes after 2s.", cooldown = "7.0s"),
+        TalentInfo("Abyssal Waterfall", TalentType.ELEMENTAL_BURST, "Summons a crushing subterranean waterfall, flooding the arena with continuous AoE Hydro DMG for 10s.", cooldown = "15.0s", energyCost = 60),
+        TalentInfo("Riptide Rhythm", TalentType.PASSIVE_1, "Every 3rd Normal Attack applies Wet to nearby opponents."),
+        TalentInfo("Deep Current", TalentType.PASSIVE_2, "Hydro-related reactions triggered by the party refund 3 Energy to Lan. Can occur every 4s."),
+        TalentInfo("Tidecaller's Rest", TalentType.PASSIVE_UTILITY, "Decreases sprinting stamina consumption for party members by 20%.")
+      ),
+      constellations = listOf(
+        ConstellationNode(1, "First Ripple", "Undertow Step gains 1 additional charge."),
+        ConstellationNode(2, "Pull of the Deep", "Tide Marks pull nearby opponents toward the blast."),
+        ConstellationNode(3, "River's Memory", "Increases the Level of Undertow Step by 3. Maximum upgrade level is 15."),
+        ConstellationNode(4, "Monsoon Veil", "During Abyssal Waterfall, Lan takes 30% less DMG and gains +20% Hydro DMG."),
+        ConstellationNode(5, "Maris Fluvius", "Increases the Level of Abyssal Waterfall by 3. Maximum upgrade level is 15."),
+        ConstellationNode(6, "Ocean's Final Surge", "Cascade Bladeform's finishing strike summons a geyser dealing 300% of ATK as Hydro DMG.")
+      )
+    ),
+
+    "guizhong" to CharacterExtendedProfile(
+      baseDef = 735,
+      ascensionStatName = "CRIT Rate",
+      ascensionStatValue = "+19.2%",
+      affiliation = "Celestial Loom Observatory",
+      birthday = "November 11",
+      specialDish = "Starlit Silk Pudding",
+      combatRoleSummary = "Temporal sorceress buffering allies with thunderous starlight arrays woven through rifts.",
+      talents = listOf(
+        TalentInfo("Loom of Stars", TalentType.NORMAL_ATTACK, "Weaves 4 bolts of astral lightning from her catalyst."),
+        TalentInfo("Riftweave Array", TalentType.ELEMENTAL_SKILL, "Opens a temporal rift that deploys a starlight array, periodically striking the field with Electro and buffing party ATK SPD.", cooldown = "10.0s"),
+        TalentInfo("Astral Purpura Descent", TalentType.ELEMENTAL_BURST, "Calls down a constellation of purple thunder stars, dealing sequential AoE Electro DMG and granting the party +25% ATK for 12s.", cooldown = "18.0s", energyCost = 80),
+        TalentInfo("Warp Thread", TalentType.PASSIVE_1, "Party members inside the starlight array gain +12% CRIT Rate."),
+        TalentInfo("Timeless Weave", TalentType.PASSIVE_2, "When the burst's ATK buff ends, all party members restore 15 Energy."),
+        TalentInfo("Weaver's Wardrobe", TalentType.PASSIVE_UTILITY, "Has a 25% chance to refund materials when crafting fabrics and dyes.")
+      ),
+      constellations = listOf(
+        ConstellationNode(1, "First Thread", "Riftweave Array duration increased by 4s."),
+        ConstellationNode(2, "Double Helix", "The starlight array strikes 2 opponents simultaneously."),
+        ConstellationNode(3, "Cosmic Shuttle", "Increases the Level of Riftweave Array by 3. Maximum upgrade level is 15."),
+        ConstellationNode(4, "Nebula Knot", "Astral Purpura Descent also decreases opponents' Electro RES by 20% for 10s."),
+        ConstellationNode(5, "Astrum Purpura", "Increases the Level of Astral Purpura Descent by 3. Maximum upgrade level is 15."),
+        ConstellationNode(6, "Loom of Fate", "The burst's final star deals 400% of ATK and resets Riftweave Array's cooldown.")
+      )
+    ),
+
+    "lyra" to CharacterExtendedProfile(
+      baseDef = 770,
+      ascensionStatName = "HP%",
+      ascensionStatValue = "+28.8%",
+      affiliation = "Cherry Vale Shrine",
+      birthday = "March 29",
+      specialDish = "Blossom Honey Mochi",
+      combatRoleSummary = "Fox-spirit songstress whose floral ballads mend allies and lull enemies into enchanted sleep.",
+      talents = listOf(
+        TalentInfo("Petal Volley", TalentType.NORMAL_ATTACK, "Fires up to 4 blossom arrows that scatter healing pollen on hit."),
+        TalentInfo("Ballad of Renewal", TalentType.ELEMENTAL_SKILL, "Sings a soothing verse, healing all nearby party members and applying a regenerative bloom for 8s.", cooldown = "12.0s"),
+        TalentInfo("Cherry Vale Reverie", TalentType.ELEMENTAL_BURST, "Performs an enchanting floral aria, charming opponents into a brief slumber while restoring heavy HP over 10s.", cooldown = "16.0s", energyCost = 70),
+        TalentInfo("Foxglove Grace", TalentType.PASSIVE_1, "Healing from Ballad of Renewal is increased by 25% on allies below 40% HP."),
+        TalentInfo("Blossom Chorus", TalentType.PASSIVE_2, "Allies being healed by Lyra gain +15% Dendro DMG and +10% interruption resistance."),
+        TalentInfo("Garden Whisper", TalentType.PASSIVE_UTILITY, "Increases the amount of regional plants harvested by 1 when gathering.")
+      ),
+      constellations = listOf(
+        ConstellationNode(1, "Opening Verse", "Ballad of Renewal's bloom duration increased by 4s."),
+        ConstellationNode(2, "Lullaby Chord", "Charmed opponents have their DEF reduced by 20% upon waking."),
+        ConstellationNode(3, "Bloom Refrain", "Increases the Level of Ballad of Renewal by 3. Maximum upgrade level is 15."),
+        ConstellationNode(4, "Petal Shield", "Allies above 80% HP gain a blossom ward absorbing DMG equal to 15% of Lyra's Max HP."),
+        ConstellationNode(5, "Vulpes Floris", "Increases the Level of Cherry Vale Reverie by 3. Maximum upgrade level is 15."),
+        ConstellationNode(6, "Encore of Spring", "When the burst ends, revive one fallen party member to 30% HP. Can occur once every 15 minutes.")
+      )
+    ),
+
+    "kael" to CharacterExtendedProfile(
+      baseDef = 830,
+      ascensionStatName = "CRIT DMG",
+      ascensionStatValue = "+38.4%",
+      affiliation = "Frostveil Order",
+      birthday = "January 17",
+      specialDish = "Sentinel's Ration Stew",
+      combatRoleSummary = "Disciplined Cryo carry whose silver blade freezes legions mid-advance.",
+      talents = listOf(
+        TalentInfo("Silver Vanguard Style", TalentType.NORMAL_ATTACK, "Executes 5 precise arming-sword strikes. Charged attack lunges with a piercing frost thrust."),
+        TalentInfo("Glacier Fang", TalentType.ELEMENTAL_SKILL, "Performs a rising slash that launches a shard of eternal ice, dealing Cryo DMG and slowing opponents by 30%.", cooldown = "6.5s"),
+        TalentInfo("Frostveil Execution", TalentType.ELEMENTAL_BURST, "Unsheathes the full frozen arc of his blade in one devastating draw, dealing massive AoE Cryo DMG and freezing weakened foes.", cooldown = "15.0s", energyCost = 60),
+        TalentInfo("Cold Discipline", TalentType.PASSIVE_1, "Kaelen's CRIT Rate increases by 12% against opponents affected by Cryo."),
+        TalentInfo("Permafrost Edge", TalentType.PASSIVE_2, "Dealing CRIT DMG with Normal Attacks grants +8% ATK for 6s, stacking up to 3 times."),
+        TalentInfo("Sentinel's Vigil", TalentType.PASSIVE_UTILITY, "Increases the party's cold resistance, negating Sheer Cold accumulation in frigid regions.")
+      ),
+      constellations = listOf(
+        ConstellationNode(1, "First Frost", "Glacier Fang's slow becomes a 1.5s freeze on weaker opponents."),
+        ConstellationNode(2, "Winter's Edge", "Frostveil Execution deals +40% DMG to Frozen opponents."),
+        ConstellationNode(3, "Silver Oath", "Increases the Level of Glacier Fang by 3. Maximum upgrade level is 15."),
+        ConstellationNode(4, "Hoarfrost Guard", "After casting the burst, gains a frost barrier absorbing DMG equal to 20% of Max HP."),
+        ConstellationNode(5, "Glacies Scutum", "Increases the Level of Frostveil Execution by 3. Maximum upgrade level is 15."),
+        ConstellationNode(6, "Absolute Zero Draw", "Every 4th Normal Attack performs a phantom second strike dealing 250% of ATK as Cryo DMG.")
+      )
+    ),
+
+    "althea" to CharacterExtendedProfile(
+      baseDef = 840,
+      ascensionStatName = "HP%",
+      ascensionStatValue = "+28.8%",
+      affiliation = "Solar Paladin Covenant",
+      birthday = "June 21",
+      specialDish = "Dawnflame Skewers",
+      combatRoleSummary = "Sun-forged paladin shielding allies with solar flares while searing shadows with Pyro.",
+      talents = listOf(
+        TalentInfo("Lance of the Dawn", TalentType.NORMAL_ATTACK, "Performs up to 5 radiant spear strikes. Charged attack hurls a miniature solar flare."),
+        TalentInfo("Solar Aegis", TalentType.ELEMENTAL_SKILL, "Raises a blazing aegis that absorbs DMG scaling with Althea's Max HP and scorches attackers with Pyro counter-flames.", cooldown = "12.0s"),
+        TalentInfo("Sol Invictus Radiance", TalentType.ELEMENTAL_BURST, "Ascends and crashes down a pillar of concentrated sunlight, dealing massive AoE Pyro DMG and fully restoring the party's shields.", cooldown = "18.0s", energyCost = 70),
+        TalentInfo("Paladin's Warmth", TalentType.PASSIVE_1, "Shielded party members gain +15% Pyro DMG."),
+        TalentInfo("Corona Guard", TalentType.PASSIVE_2, "Solar Aegis reflects 30% of absorbed DMG back as Pyro DMG."),
+        TalentInfo("Path of the Sun", TalentType.PASSIVE_UTILITY, "Decreases gliding stamina consumption for party members by 20%.")
+      ),
+      constellations = listOf(
+        ConstellationNode(1, "Morning Star", "Solar Aegis duration increased by 3s."),
+        ConstellationNode(2, "Zenith Blaze", "Counter-flames also heal Althea for 8% of her Max HP."),
+        ConstellationNode(3, "Radiant Discipline", "Increases the Level of Solar Aegis by 3. Maximum upgrade level is 15."),
+        ConstellationNode(4, "Eclipse Ward", "When Solar Aegis breaks, it detonates for 350% of ATK as Pyro DMG."),
+        ConstellationNode(5, "Sol Corona", "Increases the Level of Sol Invictus Radiance by 3. Maximum upgrade level is 15."),
+        ConstellationNode(6, "Undying Sun", "While Solar Aegis holds, the active character gains +20% CRIT Rate and immunity to interruption.")
+      )
+    ),
+
+    "moraxus" to CharacterExtendedProfile(
+      baseDef = 875,
+      ascensionStatName = "DEF%",
+      ascensionStatValue = "+36.0%",
+      affiliation = "Antiquity Bedrock Throne",
+      birthday = "December 31",
+      specialDish = "Amber-Glazed Stone Roast",
+      combatRoleSummary = "Ancient Geo sovereign rearing monoliths that absorb cataclysms and crush opposition.",
+      talents = listOf(
+        TalentInfo("Sovereign's Grandblade", TalentType.NORMAL_ATTACK, "Swings a colossal amber claymore up to 4 times with quake-inducing force."),
+        TalentInfo("Monolith Rear", TalentType.ELEMENTAL_SKILL, "Raises a towering Geo monolith that periodically resonates, dealing Geo DMG and generating a crystalline shield for the party.", cooldown = "10.0s"),
+        TalentInfo("Cataclysm of Antiquity", TalentType.ELEMENTAL_BURST, "Slams the grandblade into the bedrock, erupting a field of stone spears that deal massive AoE Geo DMG and petrify struck opponents.", cooldown = "16.0s", energyCost = 60),
+        TalentInfo("Bedrock Will", TalentType.PASSIVE_1, "Moraxus's DEF increases by 25% while a monolith stands on the field."),
+        TalentInfo("Amber Aegis", TalentType.PASSIVE_2, "Crystallize shards picked up by the party grant +10% All Elemental RES for 10s."),
+        TalentInfo("Mountain's Memory", TalentType.PASSIVE_UTILITY, "Displays the location of nearby ores and minerals on the mini-map.")
+      ),
+      constellations = listOf(
+        ConstellationNode(1, "First Pillar", "Monolith Rear summons 1 additional monolith."),
+        ConstellationNode(2, "Echoing Stone", "Monolith resonance also restores 4 Energy to the party."),
+        ConstellationNode(3, "Weight of Ages", "Increases the Level of Monolith Rear by 3. Maximum upgrade level is 15."),
+        ConstellationNode(4, "Petrified Dominion", "Petrified opponents take +25% DMG from all sources."),
+        ConstellationNode(5, "Rupes Immortalis", "Increases the Level of Cataclysm of Antiquity by 3. Maximum upgrade level is 15."),
+        ConstellationNode(6, "Throne of Eternity", "While shielded by crystalline, Moraxus's Normal Attacks deal Geo DMG equal to 120% of his DEF.")
+      )
     )
   )
 
@@ -370,6 +578,88 @@ object CharacterDetailProvider {
           }
         )
       }
+    )
+  }
+}
+
+data class BuildRecommendation(
+  val bestWeaponId: String,
+  val altWeaponId: String,
+  val artifactSetIds: List<String>,
+  val sandsStat: String,
+  val gobletStat: String,
+  val circletStat: String,
+)
+
+object BuildRecommendationProvider {
+
+  private val weaponPicks = mapOf(
+    "ineffa" to ("engulfing" to "the_catch"),
+    "flins" to ("homa" to "the_catch"),
+    "alyosha" to ("gravestone" to "serpent_spine"),
+    "varka" to ("mistsplitter" to "favonius_sword"),
+    "columbina" to ("floating_dreams" to "sacrificial_fragments"),
+    "durin" to ("redhorn" to "serpent_spine"),
+    "nefer" to ("aqua" to "rust"),
+    "jahoda" to ("kagura" to "sacrificial_fragments"),
+    "lan" to ("mistsplitter" to "favonius_sword"),
+    "guizhong" to ("kagura" to "sacrificial_fragments"),
+    "lyra" to ("aqua" to "rust"),
+    "kael" to ("hararan" to "favonius_sword"),
+    "althea" to ("homa" to "the_catch"),
+    "moraxus" to ("redhorn" to "serpent_spine"),
+  )
+
+  private val fallbackWeaponByType = mapOf(
+    WeaponType.SWORD to ("mistsplitter" to "favonius_sword"),
+    WeaponType.POLEARM to ("homa" to "the_catch"),
+    WeaponType.BOW to ("aqua" to "rust"),
+    WeaponType.CLAYMORE to ("gravestone" to "serpent_spine"),
+    WeaponType.CATALYST to ("kagura" to "sacrificial_fragments"),
+  )
+
+  private fun artifactPicksFor(character: Character): List<String> {
+    val role = character.role.lowercase()
+    val elemental = when (character.element) {
+      ElementType.PYRO -> "crimson_witch_of_flames"
+      ElementType.CRYO -> "blizzard_strayer"
+      ElementType.ELECTRO -> "thundering_fury"
+      ElementType.DENDRO -> "deepwood_memories"
+      ElementType.GEO -> "tenacity_of_the_millelith"
+      ElementType.HYDRO -> "emblem_of_severed_fate"
+      ElementType.ANEMO -> "viridescent_venerer"
+      ElementType.ALL -> "gladiators_finale"
+    }
+    val secondary = when {
+      role.contains("healer") || role.contains("shielder") || role.contains("tank") -> "tenacity_of_the_millelith"
+      role.contains("buffer") || role.contains("enabler") || role.contains("applicator") -> "noblesse_oblige"
+      role.contains("sub-dps") || role.contains("reactionist") -> "emblem_of_severed_fate"
+      else -> "gladiators_finale"
+    }
+    return listOf(elemental, secondary).distinct()
+  }
+
+  private fun statPriorityFor(character: Character): Triple<String, String, String> {
+    val role = character.role.lowercase()
+    return when {
+      role.contains("healer") -> Triple("HP%", "HP%", "Healing Bonus")
+      role.contains("shielder") || role.contains("tank") -> Triple("HP% or DEF%", "HP% or DEF%", "HP% or DEF%")
+      role.contains("buffer") || role.contains("enabler") || role.contains("applicator") || role.contains("reactionist") ->
+        Triple("Energy Recharge", "Elemental Mastery", "CRIT Rate")
+      else -> Triple("ATK%", "${character.element.displayName} DMG Bonus", "CRIT Rate / CRIT DMG")
+    }
+  }
+
+  fun getFor(character: Character): BuildRecommendation {
+    val (best, alt) = weaponPicks[character.id] ?: fallbackWeaponByType.getValue(character.weapon)
+    val (sands, goblet, circlet) = statPriorityFor(character)
+    return BuildRecommendation(
+      bestWeaponId = best,
+      altWeaponId = alt,
+      artifactSetIds = artifactPicksFor(character),
+      sandsStat = sands,
+      gobletStat = goblet,
+      circletStat = circlet,
     )
   }
 }

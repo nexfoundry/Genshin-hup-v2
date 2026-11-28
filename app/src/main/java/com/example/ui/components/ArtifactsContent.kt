@@ -96,7 +96,7 @@ fun ArtifactsContent(
 }
 
 @Composable
-private fun ArtifactSetCard(
+fun ArtifactSetCard(
   set: ArtifactSet,
   onClick: (ArtifactSet) -> Unit,
   modifier: Modifier = Modifier,
