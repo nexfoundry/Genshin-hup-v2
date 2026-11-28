@@ -740,21 +740,45 @@ data class TalentLevelUpCost(
   val materials: List<String>,
 )
 
-fun CharacterDetailProvider.talentLevelUpCost(character: Character): TalentLevelUpCost {
+fun CharacterDetailProvider.talentLevelUpCost(character: Character): TalentLevelUpCost =
+  talentCostAtLevel(character, 10)
+
+// Cumulative cost to raise one combat talent from Lv. 1 to the given level
+// (canonical Genshin per-level totals; material names resolved per character).
+private data class TalentCostRow(
+  val mora: Long, val teach: Int, val guide: Int, val phil: Int,
+  val c1: Int, val c2: Int, val c3: Int, val boss: Int, val crown: Int,
+)
+
+private val talentCostCumulative = listOf(
+  TalentCostRow(0, 0, 0, 0, 0, 0, 0, 0, 0),                 // Lv. 1 (base)
+  TalentCostRow(12500, 3, 0, 0, 6, 0, 0, 0, 0),
+  TalentCostRow(30000, 3, 2, 0, 6, 3, 0, 0, 0),
+  TalentCostRow(55000, 3, 6, 0, 6, 7, 0, 0, 0),
+  TalentCostRow(85000, 3, 12, 0, 6, 13, 0, 0, 0),
+  TalentCostRow(122500, 3, 21, 0, 6, 22, 0, 0, 0),
+  TalentCostRow(242500, 3, 21, 4, 6, 22, 4, 1, 0),
+  TalentCostRow(502500, 3, 21, 10, 6, 22, 10, 2, 0),
+  TalentCostRow(952500, 3, 21, 22, 6, 22, 19, 4, 0),
+  TalentCostRow(1652500, 3, 21, 38, 6, 22, 31, 6, 1),       // Lv. 10
+)
+
+fun CharacterDetailProvider.talentCostAtLevel(character: Character, level: Int): TalentLevelUpCost {
   val extras = getExtras(character)
+  val row = talentCostCumulative[level.coerceIn(1, 10) - 1]
   val t2 = extras.commonDrop.replace(Regex("s$"), "") + " II"
   val t3 = extras.commonDrop.replace(Regex("s$"), "") + " III"
+  val mats = mutableListOf<String>()
+  if (row.teach > 0) mats += "${row.teach}x Teachings of ${extras.talentBook}"
+  if (row.guide > 0) mats += "${row.guide}x Guide to ${extras.talentBook}"
+  if (row.phil > 0) mats += "${row.phil}x Philosophies of ${extras.talentBook}"
+  if (row.c1 > 0) mats += "${row.c1}x ${extras.commonDrop}"
+  if (row.c2 > 0) mats += "${row.c2}x $t2"
+  if (row.c3 > 0) mats += "${row.c3}x $t3"
+  if (row.boss > 0) mats += "${row.boss}x ${extras.bossDrop}"
+  if (row.crown > 0) mats += "${row.crown}x Crown of Insight"
   return TalentLevelUpCost(
-    mora = "1,652,500",
-    materials = listOf(
-      "3x Teachings of ${extras.talentBook}",
-      "21x Guide to ${extras.talentBook}",
-      "38x Philosophies of ${extras.talentBook}",
-      "6x ${extras.commonDrop}",
-      "22x $t2",
-      "31x $t3",
-      "6x ${extras.bossDrop}",
-      "1x Crown of Insight",
-    )
+    mora = String.format(java.util.Locale.US, "%,d", row.mora),
+    materials = mats
   )
 }

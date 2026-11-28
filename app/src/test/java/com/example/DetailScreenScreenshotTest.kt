@@ -4,7 +4,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import com.example.model.SampleCharacters
 import com.example.ui.components.CharacterDetailScreen
 import com.example.ui.theme.MyApplicationTheme
@@ -53,28 +53,67 @@ class DetailScreenScreenshotTest {
     composeTestRule.waitForIdle()
   }
 
+  private fun scrollTo(text: String) {
+    composeTestRule
+      .onNode(hasTestTag("detail_list"))
+      .performScrollToNode(hasText(text, substring = true))
+    composeTestRule.waitForIdle()
+    Thread.sleep(400)
+    composeTestRule.waitForIdle()
+  }
+
+  @Test
+  fun detail_top_screenshot() {
+    setDetailContent()
+    waitForText("Ineffa")
+    composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/detail_top.png")
+  }
+
   @Test
   fun detail_stats_screenshot() {
     setDetailContent()
     waitForText("Ineffa")
+    scrollTo("CRIT Rate")
     composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/detail_stats.png")
+  }
+
+  @Test
+  fun detail_ascension_screenshot() {
+    setDetailContent()
+    waitForText("Ineffa")
+    scrollTo("420,000 Mora")
+    composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/detail_ascension.png")
   }
 
   @Test
   fun detail_talents_screenshot() {
     setDetailContent()
     waitForText("Ineffa")
-    composeTestRule.onNode(hasTestTag("tab_talents")).performClick()
-    waitForText("Lv. 10:")
+    scrollTo("SKILL SCALING")
     composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/detail_talents.png")
+  }
+
+  @Test
+  fun detail_cost_screenshot() {
+    setDetailContent()
+    waitForText("Ineffa")
+    scrollTo("Total to Lv.")
+    composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/detail_cost.png")
+  }
+
+  @Test
+  fun detail_constellation_screenshot() {
+    setDetailContent()
+    waitForText("Ineffa")
+    scrollTo("C1")
+    composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/detail_constellation.png")
   }
 
   @Test
   fun detail_build_screenshot() {
     setDetailContent()
     waitForText("Ineffa")
-    composeTestRule.onNode(hasTestTag("tab_build")).performClick()
-    waitForText("RECOMMENDED WEAPONS")
+    scrollTo("RECOMMENDED WEAPONS")
     composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/detail_build.png")
   }
 }
