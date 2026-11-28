@@ -117,6 +117,7 @@ import com.example.model.SampleCharacters
 import com.example.model.SampleWeapons
 import com.example.model.Weapon
 import com.example.model.WeaponType
+import com.example.ui.components.ArtifactsContent
 import com.example.ui.components.BottomNavItem
 import com.example.ui.components.CharacterDetailDialog
 import com.example.ui.components.CharacterDetailScreen
@@ -128,6 +129,7 @@ import com.example.ui.components.GenshinFeaturePlaceholderDialog
 import com.example.ui.components.RedemptionCodesSheet
 import com.example.ui.components.SearchAndFilterBar
 import com.example.ui.components.TeamsPartyContent
+import com.example.ui.components.TierListContent
 import com.example.ui.components.TopHeader
 import com.example.ui.components.WeaponCard
 import com.example.ui.theme.BackgroundNavy
@@ -394,10 +396,10 @@ fun GenshinHubScreen(
                 )
               }
               2 -> {
-                CompanionPlaceholderView(
-                  title = "Artifact Sets",
-                  subtitle = "Noblesse Oblige, Deepwood Memories, Golden Troupe & more",
-                  badge = "48 Sets"
+                ArtifactsContent(
+                  onArtifactClick = { set ->
+                    snackbarHostState.show(scope, "${set.name} - 2pc: ${set.twoPieceBonus}")
+                  }
                 )
               }
               3 -> {
@@ -425,10 +427,10 @@ fun GenshinHubScreen(
                 )
               }
               4 -> {
-                CompanionPlaceholderView(
-                  title = "Tier List Archive",
-                  subtitle = "Explore top character rankings, abyss evaluations, and meta ratings",
-                  badge = "Meta Tier List"
+                TierListContent(
+                  onCharacterClick = { char ->
+                    selectedCharacterDetail = char
+                  }
                 )
               }
                 }
@@ -849,58 +851,6 @@ private fun CharactersContent(
           )
         }
       }
-    }
-  }
-}
-
-@Composable
-private fun CompanionPlaceholderView(
-  title: String,
-  subtitle: String,
-  badge: String,
-) {
-  Box(
-    modifier = Modifier
-      .fillMaxSize()
-      .padding(horizontal = 24.dp)
-      .padding(top = 16.dp, bottom = 100.dp),
-    contentAlignment = Alignment.Center
-  ) {
-    Column(
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.Center
-    ) {
-      Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = Color(0xFF1E1538),
-        border = BorderStroke(1.dp, PurplePrimary.copy(alpha = 0.5f))
-      ) {
-        Text(
-          text = badge,
-          color = Color(0xFFD8B4FE),
-          fontSize = 11.sp,
-          fontWeight = FontWeight.Bold,
-          modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-        )
-      }
-
-      Spacer(modifier = Modifier.height(12.dp))
-
-      Text(
-        text = title,
-        color = TextPrimary,
-        fontSize = 20.sp,
-        fontWeight = FontWeight.Bold
-      )
-
-      Spacer(modifier = Modifier.height(6.dp))
-
-      Text(
-        text = subtitle,
-        color = TextSecondary,
-        fontSize = 13.sp,
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-      )
     }
   }
 }
