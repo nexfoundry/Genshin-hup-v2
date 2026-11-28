@@ -61,6 +61,15 @@ class DetailScreenScreenshotTest {
   }
 
   @Test
+  fun detail_talents_screenshot() {
+    setDetailContent()
+    waitForText("Ineffa")
+    composeTestRule.onNode(hasTestTag("tab_talents")).performClick()
+    waitForText("Lv. 10:")
+    composeTestRule.onRoot().captureRoboImage(filePath = "src/test/screenshots/detail_talents.png")
+  }
+
+  @Test
   fun detail_build_screenshot() {
     setDetailContent()
     waitForText("Ineffa")

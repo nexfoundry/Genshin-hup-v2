@@ -663,3 +663,98 @@ object BuildRecommendationProvider {
     )
   }
 }
+
+// ---------------------------------------------------------------------------
+// Character lore extras (nation, release, voice actors, ascension materials)
+// and irminsul-style ascension / talent cost data
+// ---------------------------------------------------------------------------
+
+data class LoreExtras(
+  val nation: String,
+  val releaseDate: String,
+  val voiceActorEn: String,
+  val voiceActorJp: String,
+  val localSpecialty: String,
+  val bossDrop: String,
+  val commonDrop: String,
+  val talentBook: String,
+  val talentScaling: List<String>,
+)
+
+data class AscensionPhase(
+  val label: String,
+  val mora: String,
+  val materials: List<String>,
+)
+
+private val gemNameByElement = mapOf(
+  ElementType.PYRO to "Agnidus Agate",
+  ElementType.HYDRO to "Varunada Lazurite",
+  ElementType.ELECTRO to "Vajrada Amethyst",
+  ElementType.DENDRO to "Nagadus Emerald",
+  ElementType.CRYO to "Shivada Jade",
+  ElementType.GEO to "Prithiva Topaz",
+  ElementType.ANEMO to "Vayuda Turquoise",
+)
+
+private val loreExtrasById = mapOf(
+  "ineffa" to LoreExtras("Fontaine", "December 18, 2025 (5.8)", "Cassidy Eaves", "Aoi Kanzaki", "Lunarcrystal Filament", "Thunderclap Dynamo Core", "Clockwork Cog", "Order", listOf("5-Hit Combo: 448.2% ATK", "Barrier Absorb: 21.6% Max HP + 2,610; Arc DMG: 96.4% ATK", "Beam DMG: 672.0% ATK + Reaction Detonation: 120.0% ATK")),
+  "flins" to LoreExtras("Nod-Krai", "November 4, 2026 (7.2)", "Rowan Ashford", "Kaito Ishikawa", "Specter Lantern Moth", "Nightfall Wraith Heart", "Wraith Shards", "Vagrancy", listOf("6-Hit Combo: 512.8% ATK", "Stance Strike: 288.5% ATK; Decoy DMG: 132.0% ATK", "Specter Tempest: 8 Hits x 108.4% ATK")),
+  "alyosha" to LoreExtras("Snezhnaya", "October 15, 2025 (5.6)", "Marcus Hale", "Daiki Yamashita", "Frostbitten Ironrose", "Permafrost Warhorn", "Recruit's Insignia", "Conflict", listOf("4-Hit Combo: 623.5% ATK", "Cleave DMG: 342.7% ATK", "Plunge DMG: 745.0% ATK + Field DMG: 92.0% ATK/s")),
+  "varka" to LoreExtras("Mondstadt", "September 10, 2025 (5.4)", "Elliot Byrne", "Tomokazu Sugita", "Windwheel Aster", "Boreas Fang", "Hilichurl Masks", "Freedom", listOf("5-Hit Combo: 486.1% ATK", "Vacuum Thrust: 364.2% ATK", "Wolf Howl: 154.0% ATK/s for 6s")),
+  "columbina" to LoreExtras("Snezhnaya", "January 7, 2026 (6.0)", "Seren Valois", "Sakura Tange", "Glimmering Frostpetal", "Harbinger's Teardrop", "Fatui Insignias", "Ballad", listOf("4-Hit Combo: 298.4% ATK", "Feather Orbit: 84.2% ATK/tick; Heal: 6.2% Max HP + 720", "Domain DMG: 420.0% ATK; Burst Amp: +30%")),
+  "durin" to LoreExtras("Mondstadt", "August 20, 2025 (5.3)", "Kai Drayton", "Yuki Kaji", "Dragonspine Emberbloom", "Corrupted Dragon Core", "Fatui Insignias", "Resistance", listOf("4-Hit Combo: 598.3% ATK", "Ember Slash: 318.9% ATK x3", "Dragonfire Infusion: +45% Pyro Infused DMG")),
+  "nefer" to LoreExtras("Sumeru", "March 18, 2026 (6.4)", "Priya Raghavan", "Inori Minase", "Jade Canopy Bud", "Overgrown Brambleheart", "Fungal Spores", "Praxis", listOf("5-Hit Combo: 402.6% ATK", "Thorn Eruption: 176.4% ATK per mark", "Arrow Curtain: 96.8% ATK x12; EM Buff: +120")),
+  "jahoda" to LoreExtras("Fontaine", "April 22, 2026 (6.5)", "Poppy Ellison", "Rie Kugimiya", "Subdetection Gear", "Prototype Turbofan", "Clockwork Cog", "Equity", listOf("4-Hit Combo: 356.8% ATK", "Orb Zap: 118.6% ATK per zap", "Detonation: 385.0% ATK per orb")),
+  "lan" to LoreExtras("Liyue", "February 11, 2026 (6.2)", "Nathan Chao", "Soma Saito", "Mistveil Lotus", "Abyssal Undertow Pearl", "Whopperflower Nectar", "Gold", listOf("5-Hit Combo: 468.9% ATK", "Dash DMG: 262.4% ATK; Tide Mark: 184.0% ATK", "Waterfall: 132.5% ATK x8 waves")),
+  "guizhong" to LoreExtras("Liyue", "May 27, 2026 (6.7)", "Aurelia Chen", "Kana Hanazawa", "Starlight Silk Cocoon", "Temporal Loom Spindle", "Samachurl Scrolls", "Prosperity", listOf("4-Hit Combo: 342.1% ATK", "Array Strike: 148.0% ATK; ATK SPD: +18%", "Thunder Stars: 7 x 156.0% ATK; ATK Buff: +25%")),
+  "lyra" to LoreExtras("Inazuma", "June 24, 2026 (6.8)", "Hazel Mori", "Aoi Yuki", "Sakura Foxpetal", "Kitsune Spiritbell", "Spectral Husks", "Elegance", listOf("4-Hit Combo: 318.7% ATK", "Heal: 8.4% Max HP + 980; Regen: 3.2% Max HP/s", "Aria Heal: 42.0% Max HP over 10s")),
+  "kael" to LoreExtras("Mondstadt", "July 15, 2026 (6.9)", "Dorian Frost", "Nobunaga Shimazaki", "Silverthorn Icecap", "Frostveil Commander's Seal", "Recruit's Insignia", "Diligence", listOf("5-Hit Combo: 524.3% ATK", "Ice Shard: 396.8% ATK; Slow: 30%", "Draw Slash: 812.0% ATK")),
+  "althea" to LoreExtras("Natlan", "August 26, 2026 (7.0)", "Valeria Solano", "Rie Takahashi", "Sunscorched Marigold", "Eclipsed Corona Fragment", "Saurian Claws", "Light", listOf("5-Hit Combo: 498.6% ATK", "Aegis Absorb: 24.0% Max HP + 2,950; Counter: 88.0% ATK", "Sun Pillar: 698.0% ATK + Shield Refresh")),
+  "moraxus" to LoreExtras("Liyue", "September 30, 2026 (7.1)", "Aldous Rockwell", "Tomokazu Seki", "Amberheart Geode", "Bedrock Sovereign Sigil", "Treasure Hoarder Insignias", "Glory", listOf("4-Hit Combo: 588.4% ATK", "Monolith: 268.0% ATK; Resonance: 134.0% ATK", "Stone Spears: 620.0% ATK + Petrify 4s")),
+)
+
+private val fallbackExtras = LoreExtras("Teyvat", "2026", "TBA", "TBA", "Regional Specialty", "Weekly Boss Drop", "Common Materials", "Ballad", listOf("Combo: 450.0% ATK", "Skill: 280.0% ATK", "Burst: 600.0% ATK"))
+
+fun CharacterDetailProvider.getExtras(character: Character): LoreExtras =
+  loreExtrasById[character.id] ?: fallbackExtras
+
+fun CharacterDetailProvider.ascensionPhasesFor(character: Character): List<AscensionPhase> {
+  val gem = gemNameByElement[character.element] ?: "Brilliant Diamond"
+  val extras = getExtras(character)
+  val t1 = extras.commonDrop
+  val t2 = extras.commonDrop.replace(Regex("s$"), "") + " II"
+  val t3 = extras.commonDrop.replace(Regex("s$"), "") + " III"
+  return listOf(
+    AscensionPhase("Ascension 1 (Lv. 20-40)", "20,000", listOf("1x $gem Sliver", "3x ${extras.localSpecialty}", "3x $t1")),
+    AscensionPhase("Ascension 2 (Lv. 40-50)", "40,000", listOf("3x $gem Fragment", "2x ${extras.bossDrop}", "10x ${extras.localSpecialty}", "15x $t1")),
+    AscensionPhase("Ascension 3 (Lv. 50-60)", "60,000", listOf("6x $gem Fragment", "4x ${extras.bossDrop}", "20x ${extras.localSpecialty}", "12x $t2")),
+    AscensionPhase("Ascension 4 (Lv. 60-70)", "80,000", listOf("3x $gem Chunk", "8x ${extras.bossDrop}", "30x ${extras.localSpecialty}", "18x $t2")),
+    AscensionPhase("Ascension 5 (Lv. 70-80)", "100,000", listOf("6x $gem Chunk", "12x ${extras.bossDrop}", "45x ${extras.localSpecialty}", "12x $t3")),
+    AscensionPhase("Ascension 6 (Lv. 80-90)", "120,000", listOf("6x $gem Gemstone", "20x ${extras.bossDrop}", "60x ${extras.localSpecialty}", "24x $t3")),
+  )
+}
+
+data class TalentLevelUpCost(
+  val mora: String,
+  val materials: List<String>,
+)
+
+fun CharacterDetailProvider.talentLevelUpCost(character: Character): TalentLevelUpCost {
+  val extras = getExtras(character)
+  val t2 = extras.commonDrop.replace(Regex("s$"), "") + " II"
+  val t3 = extras.commonDrop.replace(Regex("s$"), "") + " III"
+  return TalentLevelUpCost(
+    mora = "1,652,500",
+    materials = listOf(
+      "3x Teachings of ${extras.talentBook}",
+      "21x Guide to ${extras.talentBook}",
+      "38x Philosophies of ${extras.talentBook}",
+      "6x ${extras.commonDrop}",
+      "22x $t2",
+      "31x $t3",
+      "6x ${extras.bossDrop}",
+      "1x Crown of Insight",
+    )
+  )
+}

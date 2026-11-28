@@ -100,6 +100,9 @@ import com.example.model.Character
 import com.example.model.CharacterDetailProvider
 import com.example.model.BuildRecommendationProvider
 import com.example.model.SampleWeapons
+import com.example.model.ascensionPhasesFor
+import com.example.model.getExtras
+import com.example.model.talentLevelUpCost
 import com.example.model.ConstellationNode
 import com.example.model.TalentInfo
 import com.example.util.rememberSubtleHaptics
@@ -241,6 +244,7 @@ fun CharacterDetailScreen(
               }
             )
             DetailTab.TALENTS -> TalentsTabContent(
+              character = character,
               talents = profile.talents,
               elementColor = character.element.color
             )
@@ -809,6 +813,60 @@ private fun StatsTabContent(
         SecondaryStatRow("${character.element.displayName} DMG Bonus", if (profile.ascensionStatName.contains("DMG") && selectedLevel >= 60) profile.ascensionStatValue else "0.0%")
       }
     }
+
+    Spacer(modifier = Modifier.height(14.dp))
+
+    // Ascension costs per phase (irminsul-style)
+    Text(
+      text = "ASCENSION COSTS",
+      color = TextMuted,
+      fontSize = 11.sp,
+      fontWeight = FontWeight.Bold,
+      letterSpacing = 0.8.sp
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+
+    Card(
+      modifier = Modifier.fillMaxWidth(),
+      shape = RoundedCornerShape(14.dp),
+      colors = CardDefaults.cardColors(containerColor = CardNavy),
+      border = BorderStroke(1.dp, CardBorderNavy)
+    ) {
+      Column(modifier = Modifier.padding(14.dp)) {
+        CharacterDetailProvider.ascensionPhasesFor(character).forEachIndexed { index, phase ->
+          if (index > 0) {
+            HorizontalDivider(color = Color(0xFF161F40), modifier = Modifier.padding(vertical = 10.dp))
+          }
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+          ) {
+            Text(
+              text = phase.label,
+              color = TextPrimary,
+              fontSize = 12.5.sp,
+              fontWeight = FontWeight.SemiBold
+            )
+            Text(
+              text = "${phase.mora} Mora",
+              color = StarGold,
+              fontSize = 11.5.sp,
+              fontWeight = FontWeight.Bold
+            )
+          }
+          Spacer(modifier = Modifier.height(4.dp))
+          phase.materials.forEach { mat ->
+            Text(
+              text = mat,
+              color = TextSecondary,
+              fontSize = 11.5.sp,
+              lineHeight = 16.sp
+            )
+          }
+        }
+      }
+    }
   }
 }
 
@@ -884,6 +942,7 @@ private fun SecondaryStatRow(label: String, value: String) {
 // -------------------------------------------------------------
 @Composable
 private fun TalentsTabContent(
+  character: Character,
   talents: List<TalentInfo>,
   elementColor: Color,
 ) {
@@ -908,8 +967,13 @@ private fun TalentsTabContent(
     )
     Spacer(modifier = Modifier.height(8.dp))
 
-    combatTalents.forEach { talent ->
-      TalentCard(talent = talent, elementColor = elementColor)
+    val extras = remember(character.id) { CharacterDetailProvider.getExtras(character) }
+    combatTalents.forEachIndexed { index, talent ->
+      TalentCard(
+        talent = talent,
+        elementColor = elementColor,
+        scaling = extras.talentScaling.getOrNull(index)
+      )
       Spacer(modifier = Modifier.height(10.dp))
     }
 
@@ -928,6 +992,55 @@ private fun TalentsTabContent(
       TalentCard(talent = talent, elementColor = elementColor)
       Spacer(modifier = Modifier.height(10.dp))
     }
+
+    Spacer(modifier = Modifier.height(10.dp))
+
+    // Talent level-up cost (1 -> 10, irminsul-style)
+    val cost = remember(character.id) { CharacterDetailProvider.talentLevelUpCost(character) }
+    Text(
+      text = "LEVEL-UP COST (PER TALENT)",
+      color = TextMuted,
+      fontSize = 11.sp,
+      fontWeight = FontWeight.Bold,
+      letterSpacing = 0.8.sp
+    )
+    Spacer(modifier = Modifier.height(8.dp))
+    Card(
+      modifier = Modifier.fillMaxWidth(),
+      shape = RoundedCornerShape(14.dp),
+      colors = CardDefaults.cardColors(containerColor = CardNavy),
+      border = BorderStroke(1.dp, CardBorderNavy)
+    ) {
+      Column(modifier = Modifier.padding(14.dp)) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          Text(
+            text = "Total to Lv. 10",
+            color = TextPrimary,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.SemiBold
+          )
+          Text(
+            text = "${cost.mora} Mora",
+            color = StarGold,
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.Bold
+          )
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        cost.materials.forEach { mat ->
+          Text(
+            text = mat,
+            color = TextSecondary,
+            fontSize = 11.5.sp,
+            lineHeight = 16.sp
+          )
+        }
+      }
+    }
   }
 }
 
@@ -935,6 +1048,7 @@ private fun TalentsTabContent(
 private fun TalentCard(
   talent: TalentInfo,
   elementColor: Color,
+  scaling: String? = null,
 ) {
   Card(
     modifier = Modifier
@@ -1022,6 +1136,21 @@ private fun TalentCard(
         fontSize = 12.5.sp,
         lineHeight = 18.sp
       )
+      scaling?.let {
+        Spacer(modifier = Modifier.height(8.dp))
+        Surface(
+          shape = RoundedCornerShape(8.dp),
+          color = Color(0xFF131B38)
+        ) {
+          Text(
+            text = "Lv. 10: $it",
+            color = StarGold,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+          )
+        }
+      }
     }
   }
 }
@@ -1196,6 +1325,7 @@ private fun OverviewTabContent(
   character: Character,
   profile: com.example.model.CharacterExtendedProfile,
 ) {
+  val extras = remember(character.id) { CharacterDetailProvider.getExtras(character) }
   Column(
     modifier = Modifier
       .fillMaxWidth()
@@ -1247,7 +1377,15 @@ private fun OverviewTabContent(
 
         SecondaryStatRow("Affiliation", profile.affiliation)
         HorizontalDivider(color = Color(0xFF161F40), modifier = Modifier.padding(vertical = 8.dp))
+        SecondaryStatRow("Nation", extras.nation)
+        HorizontalDivider(color = Color(0xFF161F40), modifier = Modifier.padding(vertical = 8.dp))
         SecondaryStatRow("Birthday", profile.birthday)
+        HorizontalDivider(color = Color(0xFF161F40), modifier = Modifier.padding(vertical = 8.dp))
+        SecondaryStatRow("Release", extras.releaseDate)
+        HorizontalDivider(color = Color(0xFF161F40), modifier = Modifier.padding(vertical = 8.dp))
+        SecondaryStatRow("Voice Actor (EN)", extras.voiceActorEn)
+        HorizontalDivider(color = Color(0xFF161F40), modifier = Modifier.padding(vertical = 8.dp))
+        SecondaryStatRow("Voice Actor (JP)", extras.voiceActorJp)
         HorizontalDivider(color = Color(0xFF161F40), modifier = Modifier.padding(vertical = 8.dp))
         SecondaryStatRow("Signature Dish", profile.specialDish)
         HorizontalDivider(color = Color(0xFF161F40), modifier = Modifier.padding(vertical = 8.dp))
